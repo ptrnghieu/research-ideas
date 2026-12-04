@@ -8,6 +8,12 @@ Modes are built to match what CREMA-D raters saw:
 Read-out ("token probabilities"): a multiple-choice prompt (A-F); we take the model's
 next-token probabilities for the 6 option letters. Each clip is asked with several option
 orders, and the probabilities are mapped back to emotions and averaged, to cancel letter bias.
+
+Control conditions (all optional; defaults reproduce the smoke run exactly):
+  instruction  extra line asking the model to ignore the words (CUE_INSTRUCTION)
+  order        a 5-option order without Neutral (ORDERS_NO_NEUTRAL)
+  mode "T"     transcript only, no audio or video (what the words alone suggest)
+  null media   silence / grey video, to measure the model's answer prior (make_null_media)
 """
 
 from __future__ import annotations
@@ -28,6 +34,26 @@ ORDERS = [
     [3, 5, 1, 4, 0, 2],
 ]
 
+# Same three orders with Neutral (index 4) removed: for the no-Neutral control.
+ORDERS_NO_NEUTRAL = [[e for e in o if e != 4] for o in ORDERS]
+
+# The 12 fixed CREMA-D sentences (code in the clip name -> text).
+SENTENCES = {
+    "IEO": "It's eleven o'clock.", "TIE": "That is exactly what happened.",
+    "IOM": "I'm on my way to the meeting.", "IWW": "I wonder what this is about.",
+    "TAI": "The airplane is almost full.", "MTI": "Maybe tomorrow it will be cold.",
+    "IWL": "I would like a new alarm clock.", "ITH": "I think I have a doctor's appointment.",
+    "DFA": "Don't forget a jacket.", "ITS": "I think I've seen this before.",
+    "TSI": "The surface is slick.", "WSI": "We'll stop in a couple of minutes.",
+}
+
+# Control: ask the model to judge from nonverbal cues only.
+CUE_INSTRUCTION = {
+    "A": "Ignore the meaning of the words; judge only from the tone of voice.",
+    "V": "Judge only from the facial expression.",
+    "AV": "Ignore the meaning of the words; judge only from the tone of voice and the facial expression.",
+}
+
 # Qwen2.5-Omni expects this system prompt.
 SYSTEM_PROMPT = (
     "You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of "
@@ -38,6 +64,7 @@ INTRO = {
     "A": "Listen to this audio clip of a person saying a sentence.",
     "V": "Watch this silent video clip of a person saying a sentence.",
     "AV": "Watch and listen to this video clip of a person saying a sentence.",
+    "T": "Read this sentence that a person said: \"{sentence}\"",
 }
 
 GITHUB_LFS = "https://media.githubusercontent.com/media/CheyneyComputerScience/CREMA-D/master"
@@ -96,21 +123,45 @@ def prepare_media(clip: str, flv: Path, mp3: Path, out_dir: Path) -> dict[str, P
     return {"A": a_wav, "V": v, "AV": av, "AV_wav": av_wav}
 
 
+def make_null_media(out_dir: Path, seconds: float = 2.5) -> dict[str, Path]:
+    """Content-free inputs (silence; plain grey video at CREMA-D's 480x360, 29.97 fps).
+    The model's answers to these show its prior, used for 'contextual calibration'."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    a_wav, v, av, av_wav = (out_dir / f"NULL_{k}" for k in ("A.wav", "V.mp4", "AV.mp4", "AV.wav"))
+    sil = ["-f", "lavfi", "-t", str(seconds), "-i", "anullsrc=r=16000:cl=mono"]
+    grey = ["-f", "lavfi", "-t", str(seconds), "-i", "color=c=gray:s=480x360:r=30000/1001"]
+    if not a_wav.exists():
+        _run(["ffmpeg", "-y", *sil, str(a_wav)])
+    if not v.exists():
+        _run(["ffmpeg", "-y", *grey, "-c:v", "libx264", "-pix_fmt", "yuv420p", str(v)])
+    if not av.exists():
+        _run(["ffmpeg", "-y", *grey, *sil, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+              "-shortest", str(av)])
+    if not av_wav.exists():
+        _run(["ffmpeg", "-y", "-i", str(av), "-vn", "-ar", "16000", "-ac", "1", str(av_wav)])
+    return {"A": a_wav, "V": v, "AV": av, "AV_wav": av_wav}
+
+
 # ---------------------------------------------------------------- prompts
 
-def question(order: list[int]) -> str:
+def question(order: list[int], instruction: str = "") -> str:
     opts = "\n".join(f"{LETTERS[i]}. {EMO_NAMES[e]}" for i, e in enumerate(order))
-    return f"Which emotion does the person express?\n{opts}\nAnswer with the option's letter only."
+    lead = f"{instruction}\n" if instruction else ""
+    return f"{lead}Which emotion does the person express?\n{opts}\nAnswer with the option's letter only."
 
 
-def conversation(mode: str, media: dict[str, Path], order: list[int], fps: float) -> list[dict]:
-    if mode == "A":
-        item = {"type": "audio", "audio": str(media["A"])}
+def conversation(mode: str, media: dict[str, Path] | None, order: list[int], fps: float,
+                 instruction: str = "", sentence: str = "") -> list[dict]:
+    """mode A / V / AV use media; mode T is text only and uses `sentence`."""
+    if mode == "T":
+        content = [{"type": "text", "text": INTRO["T"].format(sentence=sentence) + "\n" + question(order, instruction)}]
     else:
-        item = {"type": "video", "video": str(media[mode]), "fps": fps}
+        item = ({"type": "audio", "audio": str(media["A"])} if mode == "A"
+                else {"type": "video", "video": str(media[mode]), "fps": fps})
+        content = [item, {"type": "text", "text": INTRO[mode] + "\n" + question(order, instruction)}]
     return [
         {"role": "system", "content": [{"type": "text", "text": SYSTEM_PROMPT}]},
-        {"role": "user", "content": [item, {"type": "text", "text": INTRO[mode] + "\n" + question(order)}]},
+        {"role": "user", "content": content},
     ]
 
 
@@ -141,6 +192,8 @@ def make_inputs(processor, conv: list[dict], mode: str, media: dict[str, Path]):
     from qwen_omni_utils.v2_5.vision_process import fetch_video
 
     text = processor.apply_chat_template(conv, add_generation_prompt=True, tokenize=False)
+    if mode == "T":
+        return processor(text=text, return_tensors="pt", padding=True)
     if mode == "A":
         return processor(text=text, audio=[load_wav(media["A"])], return_tensors="pt", padding=True)
     video, sample_fps = fetch_video(conv[1]["content"][0], return_video_sample_fps=True)
@@ -154,9 +207,10 @@ def make_inputs(processor, conv: list[dict], mode: str, media: dict[str, Path]):
 # ---------------------------------------------------------------- scoring
 
 def letter_probs(thinker, inputs, ids: list[int], use_audio_in_video: bool) -> tuple[np.ndarray, float]:
-    """Probabilities of the 6 option letters at the first answer position.
+    """Probabilities of the option letters (pass as many ids as there are options) at the first
+    answer position.
 
-    Returns (p over the 6 letters, renormalised; probability mass the 6 letters had in the full
+    Returns (p over the letters, renormalised; probability mass the letters had in the full
     vocabulary). Low mass means the model wanted to answer something else.
     """
     import torch
@@ -171,7 +225,8 @@ def letter_probs(thinker, inputs, ids: list[int], use_audio_in_video: bool) -> t
 
 
 def to_emotions(p_letters: np.ndarray, order: list[int]) -> np.ndarray:
-    """Map letter probabilities back to the fixed emotion order (EMO_CODES)."""
+    """Map letter probabilities back to the fixed emotion order (EMO_CODES).
+    Emotions not offered (e.g. Neutral in the no-Neutral control) get probability 0."""
     p = np.zeros(6)
     for i, e in enumerate(order):
         p[e] = p_letters[i]

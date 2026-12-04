@@ -10,6 +10,8 @@ Plan: [../2026-12-04-d2-crema-d-pilot-plan.md](../2026-12-04-d2-crema-d-pilot-pl
 | `data/subset600.csv`, `data/smoke50.csv` | Clip samples (stratified by emotion × level; actors spread) |
 | `kaggle/build_notebook.py` | Builds a self-contained Kaggle notebook + `kernel-metadata.json` |
 | `kaggle/smoke50/` | First run: 50 clips × 3 modes × 3 option orders (450 forward passes) |
+| `kaggle/build_control_notebook.py`, `kaggle/control50/` | Controls on the same 50 clips: cue prompt, no-Neutral options, text only, content-free inputs, reproducibility check |
+| `src/analyze.py`, `results/` | Model vs. human analysis; smoke-run results |
 
 ## Tested so far (on CPU, no GPU)
 - Media prep with ffmpeg on real CREMA-D clips, all three modes.

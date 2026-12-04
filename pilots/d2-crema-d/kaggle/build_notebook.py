@@ -26,19 +26,11 @@ def code(s):
     return nbf.v4.new_code_cell(s.strip())
 
 
-def build(clips: list[str], name: str) -> nbf.NotebookNode:
+def setup_cells(clips: list[str], name: str, title_md: str) -> list:
+    """Shared cells: install, versions, settings, probe code, model loading."""
     probe_src = (HERE.parent / "src" / "omni_probe.py").read_text()
-    cells = [
-        md(f"""
-# D2 pilot: Qwen2.5-Omni-7B vs. human vote spreads on CREMA-D ({name})
-
-For each clip we ask the model the same 6-way emotion question in three conditions, matching
-what CREMA-D raters saw: **A** = voice only, **V** = face only (silent video), **AV** = voice + face.
-We read the model's probabilities for the 6 option letters, with 3 option orders
-(to cancel letter bias). Analysis against the human votes is done afterwards, outside Kaggle.
-
-Clips: {len(clips)}. Media come from the official CREMA-D repository (Open Database License).
-"""),
+    return [
+        md(title_md),
         code("""
 %%capture pipout
 !pip install -q "transformers==5.26.0" "qwen-omni-utils==0.0.9" decord soundfile
@@ -90,6 +82,20 @@ def to_dev(x):
     return {k: (v.to(DEV, DTYPE) if torch.is_floating_point(v) else v.to(DEV)) if torch.is_tensor(v) else v
             for k, v in x.items()}
 """),
+    ]
+
+
+def build(clips: list[str], name: str) -> nbf.NotebookNode:
+    cells = setup_cells(clips, name, f"""
+# D2 pilot: Qwen2.5-Omni-7B vs. human vote spreads on CREMA-D ({name})
+
+For each clip we ask the model the same 6-way emotion question in three conditions, matching
+what CREMA-D raters saw: **A** = voice only, **V** = face only (silent video), **AV** = voice + face.
+We read the model's probabilities for the 6 option letters, with 3 option orders
+(to cancel letter bias). Analysis against the human votes is done afterwards, outside Kaggle.
+
+Clips: {len(clips)}. Media come from the official CREMA-D repository (Open Database License).
+""") + [
         md("## Sanity check: free-text answers for 2 clips"),
         code("""
 for clip in CLIPS[:2]:
@@ -163,6 +169,10 @@ print(pd.crosstab(avg["mode"], avg["top"]).loc[["A", "V", "AV"]])
 summary.to_csv(f"/kaggle/working/summary_{RUN_NAME}.csv")
 """),
     ]
+    return as_notebook(cells)
+
+
+def as_notebook(cells) -> nbf.NotebookNode:
     nb = nbf.v4.new_notebook()
     nb.cells = cells
     nb.metadata = {"kernelspec": {"name": "python3", "display_name": "Python 3", "language": "python"},
@@ -178,10 +188,14 @@ def main():
     import pandas as pd
 
     clips = pd.read_csv(a.clips)["clip"].tolist()
-    out = HERE / a.name
+    write(build(clips, a.name), a.name)
+
+
+def write(nb: nbf.NotebookNode, name: str) -> None:
+    out = HERE / name
     out.mkdir(exist_ok=True)
-    nbf.write(build(clips, a.name), out / "notebook.ipynb")
-    slug = f"d2-crema-d-qwen25omni-{a.name}"
+    nbf.write(nb, out / "notebook.ipynb")
+    slug = f"d2-crema-d-qwen25omni-{name}"
     meta = {
         "id": f"{KAGGLE_USER}/{slug}", "title": slug, "code_file": "notebook.ipynb",
         "language": "python", "kernel_type": "notebook", "is_private": True,
