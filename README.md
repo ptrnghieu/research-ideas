@@ -7,3 +7,4 @@ recognition (MER), sentiment analysis, multimodal learning, LLMs and MLLMs.
 - [`criteria/gap-scorecard-template.md`](criteria/gap-scorecard-template.md) — fill-in template per gap
 - [`landscape/overview.md`](landscape/overview.md) — survey scan and candidate research directions
 - [`gaps/`](gaps/) — scored gaps
+- [`pilots/`](pilots/) — pilot plans for promising gaps (first: [D2 on CREMA-D](pilots/2026-12-04-d2-crema-d-pilot-plan.md))

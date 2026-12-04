@@ -105,7 +105,7 @@ models are uncertain for the same reasons humans are.
 - **Rough time:** 1–2 weeks.
 
 ## 7. Risks and open questions
-- **Verify CREMA-D details and licence** (rating modes, number of raters per clip) before relying on it.
+- ~~Verify CREMA-D details and licence~~ **Checked 2026-12-04:** ODbL licence; per-rater labels public for all 3 modes; ~10 raters per clip per mode. Human labels are noisy (split-half entropy correlation 0.29–0.45), so use noise ceilings. See the [pilot plan](../pilots/2026-12-04-d2-crema-d-pilot-plan.md).
 - Acted data (CREMA-D, IEMOCAP) may not reflect spontaneous emotion.
 - How to get reliable distributions from generative MLLMs (token probabilities vs. sampling vs. verbalised).
 - Scoop risk from groups working on VoxEmo-style benchmarks.
@@ -114,3 +114,4 @@ models are uncertain for the same reasons humans are.
 - 2026-12-04: first scoring. This gap absorbs part of D3 (modality reliance).
 - 2026-12-04: wider search (ACL Anthology + CVF). No paper comparing audio-visual MLLMs with human vote distributions per modality condition was found. **Score unchanged (3.95).**
 - 2026-12-04: ACM MM, ICASSP and Interspeech search. Core gap (MLLM vs. human distributions, per modality condition, audio-visual) **still not found**. But AmbER2 (ICASSP 2026) and MoLD (Interspeech 2026) already model rater + modality ambiguity in non-LLM models, so a method add-on must go beyond them (e.g. MLLM-specific). **Score unchanged (3.95).** New dataset option: EmotionTalk.
+- 2026-12-04: pilot plan drafted ([link](../pilots/2026-12-04-d2-crema-d-pilot-plan.md)).
