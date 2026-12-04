@@ -41,6 +41,8 @@ models are uncertain for the same reasons humans are.
 | 2026-12-04 | arXiv API | emotion + (audio-only / visual-only) + human raters + LLM terms |
 | 2026-12-04 | ACL Anthology (all venues, 2025–26; 33,669 papers with abstracts) | emotion terms + gap keywords + LLM/MLLM terms (+ multimodal terms), on title and abstract |
 | 2026-12-04 | CVF open access: CVPR 2025, CVPR 2026, ICCV 2025 + all their workshops incl. ABAW (12,227 titles) | emotion/affect/sentiment/valence/expression in title → abstracts read for relevant hits |
+| 2026-12-04 | ACM MM 2025–26 + ICASSP 2025–26 via OpenAlex (venue-filtered; ~11,400 titles) | 18 targeted queries (emotion + LLM/omni, distribution, ambiguity, disagreement, calibration, conflict, missing modality, bias, interpretability, probing, neurons, temporal, trajectory, continuous VA), abstracts read; plus full title scan |
+| 2026-12-04 | Interspeech 2025–26 via ISCA archive (2,543 titles) | emotion/affect/paralinguistic + gap terms in title → abstracts read |
 | 2026-12-04 | ACL Anthology | emotion + (CREMA-D / MSP-IMPROV / MSP-Podcast / annotator disagreement / label distribution / soft label / ambiguous emotion), no LLM filter |
 
 **Closest papers:**
@@ -55,6 +57,11 @@ models are uncertain for the same reasons humans are.
 | Bellver-Soler et al., *ASOM*, arXiv:2610.22401 (2026) | Small model trained on listener vote distributions; ALMs are poorly calibrated | Speech only; not an MLLM study |
 | Pinitas & Maglogiannis, *Beyond the Mean*, arXiv:2604.07198 (2026; CVPR 2026 ABAW workshop) | Predicts annotator distribution (Beta) for continuous affect on SEWA/RECOLA | Not LLM-based; continuous affect only |
 | Chen et al., *When Vocal Tone and Literal Meaning Diverge (CREMA-ASIS)*, Findings of EMNLP 2026 | Builds an audio–text incongruity set from CREMA-D (synthesised speech); finds audio LMs follow the words | Uses CREMA-D for **incongruity**, not human **vote distributions**; no visual modality |
+| **Wu et al., *AmbER2: Dual Ambiguity-Aware Emotion Recognition*, ICASSP 2026** | Models **rater** ambiguity and **modality** ambiguity together (speech + text), trained to match label distributions on IEMOCAP/MSP-Podcast | Closest in spirit, but a **non-LLM training method**, speech + text only, no comparison of an MLLM with human distributions per modality condition. Limits how novel a D2 *method* add-on can be |
+| **Shi, Li & Toda, *MoLD: Modality-Specific Label Distributions*, Interspeech 2026** | Trains MER with modality-specific label distributions on EmotionTalk (has separate audio, video, text labels) | Non-LLM method; uses per-modality labels as training signal, doesn't test MLLM alignment with humans. **Points to EmotionTalk as a second dataset for D2** |
+| Hong et al., *AER-LLM*, ICASSP 2025 | Text LLMs (zero/few-shot) for ambiguous emotion recognition | Text only |
+| Halim et al., *Token-Level Logits Matter*, Interspeech 2025 | Speech foundation models: emotion distributions from token logits are better than generated text | Speech only; a useful **method** for D2 (read distributions from logits) |
+| Tatsumi et al., *Universality of SER in Humans and Speech LMs*, Interspeech 2026 | Compares 101 human listeners with speech LMs on cross-language emotion; different error patterns | Human–model comparison, but speech only, accuracy/confusions, not per-modality distributions |
 | Lin et al., *LLM-MC-Affect*, ACL 2026 | Samples an LLM many times (Monte Carlo) to estimate emotion distributions and ambiguity | Text only; useful **method** for getting distributions from generative models |
 
 ## 4. Scores
@@ -77,8 +84,9 @@ models are uncertain for the same reasons humans are.
 
 ## 5. Evaluation plan (if pursued)
 - **Benchmarks:** CREMA-D (main: per-rater votes under A / V / AV; the 12 fixed sentences
-  keep the words similar, which isolates nonverbal cues); IEMOCAP and MSP-IMPROV
-  (multi-evaluator labels).
+  keep the words similar, which isolates nonverbal cues); **EmotionTalk** (Chinese, interactive,
+  separate audio / video / text labels; check whether per-annotator labels are released);
+  IEMOCAP and MSP-IMPROV (multi-evaluator labels).
 - **Metrics:** Jensen–Shannon divergence to human vote distributions; correlation between
   model entropy and human entropy; expected calibration error (ECE); all **per modality condition**.
 - **Baselines:** zero-shot omni MLLMs (verbalised probabilities vs. token-probability
@@ -105,3 +113,4 @@ models are uncertain for the same reasons humans are.
 ## 8. Notes / revision history
 - 2026-12-04: first scoring. This gap absorbs part of D3 (modality reliance).
 - 2026-12-04: wider search (ACL Anthology + CVF). No paper comparing audio-visual MLLMs with human vote distributions per modality condition was found. **Score unchanged (3.95).**
+- 2026-12-04: ACM MM, ICASSP and Interspeech search. Core gap (MLLM vs. human distributions, per modality condition, audio-visual) **still not found**. But AmbER2 (ICASSP 2026) and MoLD (Interspeech 2026) already model rater + modality ambiguity in non-LLM models, so a method add-on must go beyond them (e.g. MLLM-specific). **Score unchanged (3.95).** New dataset option: EmotionTalk.

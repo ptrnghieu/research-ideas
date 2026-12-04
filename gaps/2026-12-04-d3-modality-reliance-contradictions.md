@@ -39,6 +39,8 @@ Nobody has explained *what decides* which modality a model relies on.
 | 2026-12-04 | arXiv API | emotion + (incongruent / mismatch / sarcasm) + multimodal + LLM terms |
 | 2026-12-04 | ACL Anthology (all venues, 2025–26; 33,669 papers with abstracts) | emotion terms + gap keywords + LLM/MLLM terms (+ multimodal terms), on title and abstract |
 | 2026-12-04 | CVF open access: CVPR 2025, CVPR 2026, ICCV 2025 + all their workshops incl. ABAW (12,227 titles) | emotion/affect/sentiment/valence/expression in title → abstracts read for relevant hits |
+| 2026-12-04 | ACM MM 2025–26 + ICASSP 2025–26 via OpenAlex (venue-filtered; ~11,400 titles) | 18 targeted queries (emotion + LLM/omni, distribution, ambiguity, disagreement, calibration, conflict, missing modality, bias, interpretability, probing, neurons, temporal, trajectory, continuous VA), abstracts read; plus full title scan |
+| 2026-12-04 | Interspeech 2025–26 via ISCA archive (2,543 titles) | emotion/affect/paralinguistic + gap terms in title → abstracts read |
 
 **Closest papers:**
 
@@ -52,6 +54,10 @@ Nobody has explained *what decides* which modality a model relies on.
 | Peng et al., *Beyond the Transcript*, arXiv:2611.11573 (2026) | Measures how much the recording adds beyond its transcript, for 19 audio LMs | General audio tasks, not emotion-specific conflict |
 | Zhao et al., *Beyond Modality Collapse (EmoOmni)*, Findings of ACL 2026 | Guided reasoning tokens + entropy-based RL to stop omni models collapsing onto one modality | A training fix; doesn't explain why different studies find different dominant modalities |
 | Chen et al., *CREMA-ASIS*, Findings of EMNLP 2026 | Audio–text incongruity dataset; layer-wise modality dominance in audio LMs | Audio + text only |
+| Huang et al., *Layer Roles Matter*, ACM MM 2026 | Two failure modes of modality imbalance in emotion MLLMs (unimodal over-reliance vs. weak cross-modal use); layers play separate roles; adaptive layer fix | Close: diagnoses imbalance inside MLLMs. Doesn't reconcile cross-benchmark contradictions |
+| Corrêa et al., *Emotion Recognition in SLMs on Emotionally Incongruent Speech*, ICASSP 2026 | 4 spoken LMs rely mainly on the words, not the voice | Audio + text only; one more "text dominance" result |
+| Zhao et al., *Beyond Semantic Dominance (CogAudio-LLM)*, Interspeech 2026 | Lexically identical, multi-emotion data (LIME-440K) to break text dominance | Training fix, audio only |
+| Ryu et al., *Modality Importance is Not Static*, Interspeech 2026 | Modality importance changes over time in a conversation (IEMOCAP) | Non-LLM; supports "reliance depends on context" |
 | Wang et al. *CACR* and Qiu et al. *HyperEF*, CVPR 2026 | Conflict-aware reconstruction / missing-modality recovery for sentiment and conversation emotion | Non-LLM fusion models |
 | Zheng et al., *MLLMs are Deeply Affected by Modality Bias*, arXiv:2505.18657 (2025) | Position paper on causes of modality bias (data, backbone imbalance) | General MLLMs, not emotion; no controlled emotion study |
 
@@ -96,3 +102,4 @@ Nobody has explained *what decides* which modality a model relies on.
 ## 8. Notes / revision history
 - 2026-12-04: first scoring.
 - 2026-12-04: wider search (ACL + CVF) added 4 more close papers and **two more contradictory findings** (text dominance, modality collapse). Strengthens the "reconcile" motivation but confirms crowding. **Score unchanged (3.60).**
+- 2026-12-04: ACM MM / ICASSP / Interspeech added 4 more close papers (incl. *Layer Roles Matter*, ACM MM 2026). Even more crowded. **Score unchanged (3.60).**

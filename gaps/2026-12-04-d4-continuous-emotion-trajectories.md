@@ -40,6 +40,8 @@ datasets with frame-level labels have existed for years.
 | 2026-12-04 | arXiv API | emotion + (change point / emotion shift / transition) + (video / multimodal / conversation) |
 | 2026-12-04 | ACL Anthology (all venues, 2025–26; 33,669 papers with abstracts) | emotion terms + gap keywords + LLM/MLLM terms (+ multimodal terms), on title and abstract |
 | 2026-12-04 | CVF open access: CVPR 2025, CVPR 2026, ICCV 2025 + all their workshops incl. ABAW (12,227 titles) | emotion/affect/sentiment/valence/expression in title → abstracts read for relevant hits |
+| 2026-12-04 | ACM MM 2025–26 + ICASSP 2025–26 via OpenAlex (venue-filtered; ~11,400 titles) | 18 targeted queries (emotion + LLM/omni, distribution, ambiguity, disagreement, calibration, conflict, missing modality, bias, interpretability, probing, neurons, temporal, trajectory, continuous VA), abstracts read; plus full title scan |
+| 2026-12-04 | Interspeech 2025–26 via ISCA archive (2,543 titles) | emotion/affect/paralinguistic + gap terms in title → abstracts read |
 
 **Closest papers:**
 
@@ -49,6 +51,8 @@ datasets with frame-level labels have existed for years.
 | **Guo et al., *EmoS*, ACL 2026** | Benchmark with a 2-hour streaming-monologue subset capturing emotion evolution and turning points; MLLMs fine-tuned on it | Segment-level evolution and turning points, not dense continuous VA; small streaming set |
 | Ryumina et al., *Adaptive Multimodal Fusion for VA Estimation in-the-Wild*, CVPR 2026 ABAW workshop | Uses Qwen3-VL-4B to extract behaviour descriptions as one input to a VA regressor (Mamba) | MLLM only as a **feature extractor**, not end-to-end trajectory prediction |
 | Pinitas & Maglogiannis, *LaScA*, CVPR 2026 ABAW workshop | LLM-generated feature descriptions to model affective dynamics | Lightweight, LLM used offline; not an MLLM predicting trajectories |
+| Tamir et al., *Multimodal Emotion Diarization*, Interspeech 2025 | Segments audio into time-continuous emotion states (text + audio, WavLM/EmoBERTa) | Non-LLM, categorical segments, no video |
+| Xiang et al., *Revisiting Delay Compensation in Continuous Emotion Recognition*, Interspeech 2026 | Handles annotation lag in time-continuous emotion labels | Non-LLM; but a **practical issue** any MLLM trajectory study must handle |
 | Hu et al., *EmoTrans*, arXiv:2604.23348 (2026) | MLLM benchmark: emotion change detection, state ID, transition reasoning, next-emotion prediction (1,000 clips, QA format) | **Discrete QA**, not continuous trajectories |
 | Zhang et al., *DAR*, arXiv:2607.10238 (2026) | Dense, event-aligned affect transitions with causal chains; DAR-R1 model | **Viewer-centric** (evoked emotion), categorical segments |
 | Zhang et al., *LongEmo*, arXiv:2609.40079 (2026) | Long-video emotion benchmark plus a memory-augmented agent | Episodic QA over long videos, not continuous signals |
@@ -99,3 +103,4 @@ datasets with frame-level labels have existed for years.
 ## 8. Notes / revision history
 - 2026-12-04: first scoring (3.65).
 - 2026-12-04: rescored to 3.35 after the CVF/ACL search found OSMO (CVPR 2026), EmoS (ACL 2026) and MLLM-feature VA pipelines at ABAW 2026.
+- 2026-12-04: ACM MM / ICASSP / Interspeech found no MLLM work on frame-level VA trajectories. **Score unchanged (3.35).**

@@ -15,6 +15,6 @@ One scorecard per candidate research gap.
 | 3.40 (was 3.75) | Refine / merge | ["Encoded but ignored": where omni models lose nonverbal emotion](2026-12-04-d5-encoded-but-ignored.md) | D5 (+D3) |
 | 3.35 (was 3.65) | Refine | [Continuous expressed-emotion trajectories with MLLMs](2026-12-04-d4-continuous-emotion-trajectories.md) | D4 |
 
-Scores updated 2026-12-04 after the wider search (arXiv + ACL Anthology 2025–26 + CVPR 2025/26, ICCV 2025 and workshops).
+Scores updated 2026-12-04 after the wider search: arXiv; ACL Anthology 2025–26; CVPR 2025/26, ICCV 2025 and workshops; ACM MM 2025–26; ICASSP 2025–26; Interspeech 2025–26.
 
 Directions: see [`../landscape/overview.md`](../landscape/overview.md).

@@ -35,6 +35,8 @@ based on that location.
 | 2026-12-04 | arXiv API | emotion + (probing / interpretability / mechanistic / logit lens / heads / SAE) + (omni / audio-visual / audio language model / VLM / MLLM) |
 | 2026-12-04 | ACL Anthology (all venues, 2025–26; 33,669 papers with abstracts) | emotion terms + gap keywords + LLM/MLLM terms (+ multimodal terms), on title and abstract |
 | 2026-12-04 | CVF open access: CVPR 2025, CVPR 2026, ICCV 2025 + all their workshops incl. ABAW (12,227 titles) | emotion/affect/sentiment/valence/expression in title → abstracts read for relevant hits |
+| 2026-12-04 | ACM MM 2025–26 + ICASSP 2025–26 via OpenAlex (venue-filtered; ~11,400 titles) | 18 targeted queries (emotion + LLM/omni, distribution, ambiguity, disagreement, calibration, conflict, missing modality, bias, interpretability, probing, neurons, temporal, trajectory, continuous VA), abstracts read; plus full title scan |
+| 2026-12-04 | Interspeech 2025–26 via ISCA archive (2,543 titles) | emotion/affect/paralinguistic + gap terms in title → abstracts read |
 
 **Closest papers:**
 
@@ -50,6 +52,7 @@ based on that location.
 | **Jo et al., *Where Does the Sound Go? Tracing Acoustic Information Loss in Audio-Conditioned LLMs*, Findings of EMNLP 2026** | Traces acoustic info (incl. emotion) through encoder → projector → LM layers; probes recover it at the last layer while answers trail by up to 83 points | Localises the loss for **audio** (incl. emotion); not audio-visual conflict |
 | Zhao, Schuller & Sisman, *Discovering and Causally Validating Emotion-Sensitive Neurons in LALMs*, ACL 2026 | Causal emotion neurons in Qwen2.5-Omni, Kimi-Audio, Audio Flamingo 3 | Audio only; no conflict |
 | Chen et al., *CREMA-ASIS*, Findings of EMNLP 2026 | Layer-wise analysis of modality dominance under audio–text incongruity | Audio + text only; probing, not causal patching |
+| Huang et al., *Layer Roles Matter*, ACM MM 2026 | Finds separable layer roles in emotion MLLMs (stabilising unimodal vs. integrating cross-modal) and uses them to fix imbalance | Another layer-level analysis of multimodal emotion processing; further narrows the open space |
 | Shu et al., *Why Are Some Emotions Harder for LLMs?*, arXiv:2604.25866 (2026) | SAE causal features for emotion inference | Text-only |
 
 ## 4. Scores
@@ -92,3 +95,4 @@ based on that location.
 ## 8. Notes / revision history
 - 2026-12-04: first scoring (3.75).
 - 2026-12-04: rescored to 3.40 after the ACL Anthology search found 3 close audio-LM papers (AACL 2026, EMNLP Findings 2026, ACL 2026).
+- 2026-12-04: ACM MM / ICASSP / Interspeech added *Layer Roles Matter* (ACM MM 2026). **Score unchanged (3.40)**; confirms this is best kept as a small part of D2.
