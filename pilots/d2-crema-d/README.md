@@ -1,0 +1,34 @@
+# D2 pilot code: Qwen2.5-Omni-7B vs. human vote spreads on CREMA-D
+
+Plan: [../2026-12-04-d2-crema-d-pilot-plan.md](../2026-12-04-d2-crema-d-pilot-plan.md)
+
+| Path | What it is |
+|---|---|
+| `src/human_side.py` | Builds human vote counts per clip and mode, plus the 600-clip and 50-clip samples |
+| `src/omni_probe.py` | Media prep (A / V / AV), prompts, and letter-probability read-out for Qwen2.5-Omni |
+| `data/human_votes.csv` | Votes per (clip, mode): 7,442 clips × 3 modes, ~10 raters each |
+| `data/subset600.csv`, `data/smoke50.csv` | Clip samples (stratified by emotion × level; actors spread) |
+| `kaggle/build_notebook.py` | Builds a self-contained Kaggle notebook + `kernel-metadata.json` |
+| `kaggle/smoke50/` | First run: 50 clips × 3 modes × 3 option orders (450 forward passes) |
+
+## Tested so far (on CPU, no GPU)
+- Media prep with ffmpeg on real CREMA-D clips, all three modes.
+- Processor inputs: audio tokens for A, video tokens for V, interleaved video + audio for AV.
+- The whole notebook, end to end, with a tiny randomly initialised copy of the model
+  (checks the code paths; outputs are meaningless by design).
+- **Not yet tested:** the real 7B weights on a GPU (fp16 on T4 may give NaNs; the notebook counts them).
+
+## Versions
+transformers 5.26.0 (pinned in the notebook; the Qwen2.5-Omni processor API changed a lot
+between versions), qwen-omni-utils 0.0.9, decord for video reading.
+
+## Rebuild and push
+```bash
+python src/human_side.py --out data
+python kaggle/build_notebook.py --clips data/smoke50.csv --name smoke50
+kaggle kernels push -p kaggle/smoke50
+```
+
+## Data licence
+CREMA-D (Cao et al., 2014, IEEE Trans. Affective Computing) is released under the Open
+Database License; `data/*.csv` are derived from its `finishedResponses.csv`.

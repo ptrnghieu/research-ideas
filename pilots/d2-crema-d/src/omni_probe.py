@@ -1,0 +1,178 @@
+"""Read Qwen2.5-Omni's probability spread over the 6 CREMA-D emotions, per modality condition.
+
+Modes are built to match what CREMA-D raters saw:
+  A  = the official .mp3 (voice only, what raters heard)
+  V  = the video with the audio track removed (face only)
+  AV = the video with sound (voice + face)
+
+Read-out ("token probabilities"): a multiple-choice prompt (A-F); we take the model's
+next-token probabilities for the 6 option letters. Each clip is asked with several option
+orders, and the probabilities are mapped back to emotions and averaged, to cancel letter bias.
+"""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+EMO_CODES = list("ADFHNS")  # same order as CREMA-D vote columns
+EMO_NAMES = ["Anger", "Disgust", "Fear", "Happiness", "Neutral", "Sadness"]
+LETTERS = list("ABCDEF")
+
+# Option orders (indices into EMO_NAMES). Fixed so every run uses the same ones.
+ORDERS = [
+    [0, 1, 2, 3, 4, 5],
+    [4, 2, 5, 0, 3, 1],
+    [3, 5, 1, 4, 0, 2],
+]
+
+# Qwen2.5-Omni expects this system prompt.
+SYSTEM_PROMPT = (
+    "You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of "
+    "perceiving auditory and visual inputs, as well as generating text and speech."
+)
+
+INTRO = {
+    "A": "Listen to this audio clip of a person saying a sentence.",
+    "V": "Watch this silent video clip of a person saying a sentence.",
+    "AV": "Watch and listen to this video clip of a person saying a sentence.",
+}
+
+GITHUB_LFS = "https://media.githubusercontent.com/media/CheyneyComputerScience/CREMA-D/master"
+
+
+# ---------------------------------------------------------------- media
+
+def _run(cmd: list[str]) -> None:
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def has_audio(path: Path) -> bool:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index",
+         "-of", "csv=p=0", str(path)], capture_output=True, text=True).stdout
+    return bool(out.strip())
+
+
+def fetch(clip: str, raw_dir: Path, flv_dirs: list[Path] = (), mp3_dirs: list[Path] = ()) -> tuple[Path, Path]:
+    """Return (flv, mp3) for a clip: from a local/Kaggle folder if present, else CREMA-D GitHub LFS."""
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    out = []
+    for ext, sub, dirs in [("flv", "VideoFlash", flv_dirs), ("mp3", "AudioMP3", mp3_dirs)]:
+        hit = next((d / f"{clip}.{ext}" for d in dirs if (d / f"{clip}.{ext}").exists()), None)
+        if hit is None:
+            hit = raw_dir / f"{clip}.{ext}"
+            if not hit.exists() or hit.stat().st_size < 10_000:
+                _run(["curl", "-sfL", "--retry", "3", "-o", str(hit), f"{GITHUB_LFS}/{sub}/{clip}.{ext}"])
+        out.append(hit)
+    return out[0], out[1]
+
+
+def prepare_media(clip: str, flv: Path, mp3: Path, out_dir: Path) -> dict[str, Path]:
+    """Make the inputs. AV/V are re-encoded to mp4 (H.264), which video readers handle well.
+
+    Audio is also written as 16 kHz mono wav (what the audio encoder uses):
+      A_wav  = the official mp3 (what voice-only raters heard)
+      AV_wav = the sound track of the AV video (what audio-visual raters heard)
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    av, v = out_dir / f"{clip}_AV.mp4", out_dir / f"{clip}_V.mp4"
+    a_wav, av_wav = out_dir / f"{clip}_A.wav", out_dir / f"{clip}_AV.wav"
+    if not av.exists():
+        if has_audio(flv):
+            _run(["ffmpeg", "-y", "-i", str(flv), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                  "-c:a", "aac", "-ar", "16000", "-ac", "1", str(av)])
+        else:  # a few old CREMA-D copies lack audio in the flv: add the official mp3
+            _run(["ffmpeg", "-y", "-i", str(flv), "-i", str(mp3), "-map", "0:v", "-map", "1:a",
+                  "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "16000",
+                  "-ac", "1", "-shortest", str(av)])
+    if not v.exists():
+        _run(["ffmpeg", "-y", "-i", str(flv), "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(v)])
+    for src, dst in [(mp3, a_wav), (av, av_wav)]:
+        if not dst.exists():
+            _run(["ffmpeg", "-y", "-i", str(src), "-vn", "-ar", "16000", "-ac", "1", str(dst)])
+    return {"A": a_wav, "V": v, "AV": av, "AV_wav": av_wav}
+
+
+# ---------------------------------------------------------------- prompts
+
+def question(order: list[int]) -> str:
+    opts = "\n".join(f"{LETTERS[i]}. {EMO_NAMES[e]}" for i, e in enumerate(order))
+    return f"Which emotion does the person express?\n{opts}\nAnswer with the option's letter only."
+
+
+def conversation(mode: str, media: dict[str, Path], order: list[int], fps: float) -> list[dict]:
+    if mode == "A":
+        item = {"type": "audio", "audio": str(media["A"])}
+    else:
+        item = {"type": "video", "video": str(media[mode]), "fps": fps}
+    return [
+        {"role": "system", "content": [{"type": "text", "text": SYSTEM_PROMPT}]},
+        {"role": "user", "content": [item, {"type": "text", "text": INTRO[mode] + "\n" + question(order)}]},
+    ]
+
+
+def letter_token_ids(tokenizer) -> list[int]:
+    ids = [tokenizer.convert_tokens_to_ids(L) for L in LETTERS]
+    for L, i in zip(LETTERS, ids):
+        assert tokenizer.decode([i]) == L, f"letter {L} is not a single token"
+    return ids
+
+
+def load_wav(path: Path) -> np.ndarray:
+    import soundfile as sf
+
+    y, sr = sf.read(str(path), dtype="float32")
+    assert sr == 16000, sr
+    return y
+
+
+def make_inputs(processor, conv: list[dict], mode: str, media: dict[str, Path]):
+    """Processor inputs (tested with transformers 5.26).
+
+    We decode audio ourselves (16 kHz wav) and pass it in, instead of letting the libraries pull
+    it out of the video (that path breaks with recent librosa / needs torchcodec). For AV the
+    audio is attached to the video (`audio_from_video_indices=[0]`), so the model interleaves
+    video and audio tokens in time, as Qwen2.5-Omni does with `use_audio_in_video=True`.
+    The video's real sampling fps is passed on, so time positions are right.
+    """
+    from qwen_omni_utils.v2_5.vision_process import fetch_video
+
+    text = processor.apply_chat_template(conv, add_generation_prompt=True, tokenize=False)
+    if mode == "A":
+        return processor(text=text, audio=[load_wav(media["A"])], return_tensors="pt", padding=True)
+    video, sample_fps = fetch_video(conv[1]["content"][0], return_video_sample_fps=True)
+    kw = dict(text=text, videos=[video], fps=sample_fps, return_tensors="pt", padding=True)
+    if mode == "V":
+        return processor(**kw)
+    return processor(**kw, audio=[load_wav(media["AV_wav"])], load_audio_from_video=True,
+                     audio_from_video_indices=[0])
+
+
+# ---------------------------------------------------------------- scoring
+
+def letter_probs(thinker, inputs, ids: list[int], use_audio_in_video: bool) -> tuple[np.ndarray, float]:
+    """Probabilities of the 6 option letters at the first answer position.
+
+    Returns (p over the 6 letters, renormalised; probability mass the 6 letters had in the full
+    vocabulary). Low mass means the model wanted to answer something else.
+    """
+    import torch
+
+    with torch.no_grad():
+        out = thinker(**inputs, use_audio_in_video=use_audio_in_video, return_dict=True)
+    logp = torch.log_softmax(out.logits[0, -1].float(), dim=-1)
+    lp = logp[ids].cpu().numpy()
+    mass = float(np.exp(lp).sum())
+    p = np.exp(lp - lp.max())
+    return p / p.sum(), mass
+
+
+def to_emotions(p_letters: np.ndarray, order: list[int]) -> np.ndarray:
+    """Map letter probabilities back to the fixed emotion order (EMO_CODES)."""
+    p = np.zeros(6)
+    for i, e in enumerate(order):
+        p[e] = p_letters[i]
+    return p
