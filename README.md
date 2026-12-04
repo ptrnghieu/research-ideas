@@ -5,4 +5,5 @@ recognition (MER), sentiment analysis, multimodal learning, LLMs and MLLMs.
 
 - [`criteria/gap-rubric.md`](criteria/gap-rubric.md) — how gaps are scored (weighted 1–5 rubric)
 - [`criteria/gap-scorecard-template.md`](criteria/gap-scorecard-template.md) — fill-in template per gap
+- [`landscape/overview.md`](landscape/overview.md) — survey scan and candidate research directions
 - [`gaps/`](gaps/) — scored gaps
