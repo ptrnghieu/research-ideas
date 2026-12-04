@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-12-04 |
 | Gap scorecard | [D2](../gaps/2026-12-04-d2-modality-conditioned-disagreement.md) (absorbs parts of D3 and D5) |
-| Status | **draft: needs your review** (see "Decisions for you" at the end) |
+| Status | **draft v2: needs your review** (see "Decisions for you" at the end) |
 | Rough time | 1–2 weeks |
 | Compute | Kaggle (7B model) or Vast.ai (larger models) |
 
@@ -60,6 +60,35 @@ into two random halves and compared them:
   another), not with a perfect score;
 - put most weight on **averaged** results (per mode, per emotion, per intensity level), which are stable.
 
+### Noise and confidence intervals (checked 2026-12-04)
+**Per clip, the noise is huge.** With ~10 raters, the 95% interval for the share choosing the
+top emotion is wide:
+
+| Top-emotion share | 95% interval (Wilson, n = 10) |
+|---|---|
+| 50% | 24% – 76% |
+| 70% | 40% – 89% |
+| 90% | 60% – 98% |
+
+A clip's vote entropy has a typical uncertainty of about ±0.28 bits (bootstrap SD, voice only).
+**So we make no claims about single clips.**
+
+**Averaged over clips, intervals are small.** 95% intervals from a two-level bootstrap
+(resample clips, then resample raters within each clip):
+
+| Measure (humans) | 600 clips | All 7,442 clips |
+|---|---|---|
+| Mean entropy, voice only | ±0.04 bits | ±0.01 bits |
+| Mean entropy, voice + face | ±0.04 bits | ±0.01 bits |
+| Entropy drop when the face is added (A → AV) | 0.21 – 0.32 bits | 0.24 – 0.27 bits |
+| Share of clips where AV votes are closer to V than to A | 57% – 64% | 60% – 62% |
+
+The effects we care about (e.g. the ~0.26-bit drop when the face is added) are far larger than
+these intervals, so model–human differences of this size are detectable.
+
+**Small-sample bias:** entropy computed directly from 10 votes is biased **downwards** (the
+resampled means above are lower than the plain means in the first table). Handled in §3.
+
 ### EmotionTalk (second dataset, later): partly confirmed
 - Licence **CC BY-NC-SA 4.0** (non-commercial; fine for academic work). Hosted on Hugging Face
   (`BAAI/Emotiontalk`) behind an access gate (auto-approval, needs a logged-in account).
@@ -74,8 +103,12 @@ into two random halves and compared them:
 ## 3. Pilot design
 
 ### Data
-- **Clips:** 600 CREMA-D clips, stratified by emotion × intensity level, balanced over actors
-  and sentences. Each clip in 3 modes → **1,800 model inputs per model per read-out method**.
+- **Clips:** **all 7,442 CREMA-D clips** (the 12 clips with fewer than 7 ratings in some mode
+  are kept, but flagged in a sensitivity check). Each clip in 3 modes → **22,326 model inputs
+  per model** for the main read-out. Using all clips makes the intervals about 3.5× narrower
+  than with 600.
+- **Subset for the costlier read-outs:** 600 clips, stratified by emotion × intensity level and
+  balanced over actors and sentences (sampling and stated probabilities; see below).
 - **Modes, built exactly as humans saw them:**
   - A: the `.mp3` audio only.
   - V: the video with the audio track removed (ffmpeg).
@@ -92,15 +125,16 @@ into two random halves and compared them:
 Start with Qwen2.5-Omni-7B only; add the others once the code works.
 
 ### Getting a probability spread from the model (3 ways, compared)
-1. **Token probabilities (main):** a fixed multiple-choice prompt (A–F = the 6 emotions);
-   read the softmax over the 6 option letters. Shuffle the option order across a few
-   prompts to remove letter bias.
-2. **Sampling:** ask 20 times at temperature 1.0 and count the answers.
-3. **Stated probabilities:** ask the model to write a probability for each emotion.
+1. **Token probabilities (main, all clips):** a fixed multiple-choice prompt (A–F = the 6
+   emotions); read the softmax over the 6 option letters. Shuffle the option order across a
+   few prompts to remove letter bias. One forward pass per input, so cheap.
+2. **Sampling (600-clip subset):** ask 20 times at temperature 1.0 and count the answers.
+3. **Stated probabilities (600-clip subset):** ask the model to write a probability for each emotion.
 
-### Measures (all computed separately for A, V and AV)
+### Measures (all computed separately for A, V and AV, and only as averages over clips)
 | Question | Measure | Compared against |
 |---|---|---|
+| **How well does the model predict the actual human votes? (main measure)** | Mean log-likelihood of each clip's observed human votes under the model's spread (a proper scoring rule) | A leave-one-rater-out human predictor and a per-mode "average spread" baseline. Noise lowers every score equally, so it doesn't bias comparisons between models or modes |
 | Does the model match the human spread? | JSD (model ↔ human) | Human split-half JSD (noise ceiling) |
 | Unsure on the same clips? | Spearman correlation of model entropy vs. human entropy | Human split-half correlation (corrected to full rater count) |
 | Unsure in the same *conditions*? | Mean entropy per mode: does it fall A → V → AV like humans (1.24 → 1.03 → 0.95)? | Human ordering |
@@ -108,18 +142,32 @@ Start with Qwen2.5-Omni-7B only; add the others once the code works.
 | Same cue reliance? | Share of clips where the AV spread is closer to V than to A | Humans: 64% |
 | Calibration | ECE against the human majority label | — |
 
-**Fair comparison trick:** humans give only ~10 votes. To compare fairly, also draw 10 "votes"
-from the model's spread and recompute the measures, so both sides have the same sampling noise.
+### Handling the noise (rules for all analyses)
+1. **No per-clip claims.** Report averages by mode, emotion, intensity level, actor group and sentence.
+2. **Matched sampling:** for each clip, draw the same number of "votes" from the model's spread
+   as the clip has human raters (usually 10), and compute every vote-based measure on those.
+   Both sides then carry the same sampling noise and the same small-sample bias. Repeat 100×.
+3. **Bias-corrected entropy:** also report the Miller–Madow corrected entropy, as a check that
+   conclusions don't depend on the correction.
+4. **Noise ceilings:** human split-half values, with correlations corrected to the full rater
+   count (Spearman–Brown).
+5. **Confidence intervals:** 95% intervals from the same two-level bootstrap (clips, then raters
+   within clips) for every reported number and for every model–human difference.
+6. **Multiple comparisons:** the go/no-go tests in §4 are fixed in advance; all other breakdowns
+   are reported as exploratory.
 
 ### Analysis split
 Break results down by emotion, intensity level, actor sex/age (`VideoDemographics.csv`) and
 sentence. Intensity level matters most: humans should be most divided on **low**-intensity clips.
 
 ## 4. What counts as a result (decided before running)
+"Clearly" means: the 95% bootstrap interval of the model–human difference excludes zero.
+
 - **Gap confirmed (go on to the full study)** if *any* of these hold for the main model:
-  - the model's entropy does **not** follow the human order A > V > AV; or
+  - the model's (matched-sampling) entropy does **not** follow the human order A > V > AV; or
+  - the model's entropy drop from A to AV is clearly smaller or larger than the human drop; or
   - model–human JSD is clearly above the human noise ceiling in one mode but not the others; or
-  - cue reliance differs clearly from humans (e.g. well below or above the human 64% "closer to face").
+  - cue reliance differs clearly from humans (human value: 60–62% "closer to face" over all clips).
 - **Gap weak (stop or rethink)** if the model stays within the human noise ceiling in all three modes
   for all read-out methods.
 - **Either way** we learn which read-out method gives usable spreads, which the full study needs.
@@ -127,16 +175,18 @@ sentence. Intensity level matters most: humans should be most divided on **low**
 ## 5. Steps
 | # | Step | Where | Time |
 |---|---|---|---|
-| 1 | Fill in the CREMA-D access form; download the CSVs and the 600 clips' media (git-lfs, selected files) | Local/Kaggle | 0.5 day |
-| 2 | Human side: per-clip spreads per mode, noise ceilings, stratified sample (CSV only, done in part today) | Notebook, CPU | 0.5 day |
+| 1 | Fill in the CREMA-D access form; download the CSVs and all media (git-lfs, ~7.5 GB) | Local/Kaggle | 0.5 day |
+| 2 | Human side: per-clip spreads per mode, noise ceilings, bootstrap intervals, 600-clip subset (CSV only, done in part today) | Notebook, CPU | 0.5 day |
 | 3 | Build A/V/AV inputs with ffmpeg; check a few by hand | Notebook | 0.5 day |
 | 4 | Run Qwen2.5-Omni-7B, token-probability method, 50 clips; check outputs make sense | Kaggle | 1 day |
-| 5 | All 600 clips × 3 modes × 3 read-out methods | Kaggle / Vast.ai | 1–2 days |
+| 5 | Token probabilities on all 7,442 clips × 3 modes; sampling and stated probabilities on the 600-clip subset | Kaggle / Vast.ai | 1–2 days |
 | 6 | Measures, plots, go/no-go decision written into the gap scorecard | Notebook, CPU | 1–2 days |
 | 7 | (If go) add Qwen3-Omni and MiniCPM-o; then EmotionTalk | Vast.ai | 1 week |
 
 ## 6. Risks
-- **Noisy human labels** (see §2). Handled by noise ceilings and averaged results.
+- **Noisy human labels** (~10 per clip per mode; see §2). Handled by: no per-clip claims, all
+  clips, a proper scoring rule, matched sampling, bias-corrected entropy, noise ceilings and
+  two-level bootstrap intervals.
 - **Letter/position bias** in multiple-choice read-out. Handled by shuffling options.
 - **Model may see a video differently** (frame rate, number of frames). Fix and report the
   frame sampling; try 2 settings on a small subset.
@@ -150,3 +200,7 @@ sentence. Intensity level matters most: humans should be most divided on **low**
 3. **EmotionTalk:** do you want to request Hugging Face access now so I can check the
    per-annotator labels early? (Needs your Hugging Face account.)
 4. **Scope:** start with Qwen2.5-Omni-7B only (my suggestion), or run all three models at once?
+
+## Revision history
+- 2026-12-04: v1 drafted.
+- 2026-12-04: v2: added noise and CI analysis; switched to all 7,442 clips; added log-likelihood as the main measure, matched sampling, Miller–Madow entropy and two-level bootstrap intervals; tightened go/no-go rules.
