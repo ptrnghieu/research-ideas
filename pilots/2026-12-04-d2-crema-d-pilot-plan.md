@@ -205,3 +205,4 @@ sentence. Intensity level matters most: humans should be most divided on **low**
 - 2026-12-04: v1 drafted.
 - 2026-12-04: v2: added noise and CI analysis; switched to all 7,442 clips; added log-likelihood as the main measure, matched sampling, Miller–Madow entropy and two-level bootstrap intervals; tightened go/no-go rules.
 - 2026-12-04: smoke run (50 clips, Qwen2.5-Omni-7B, Kaggle T4 ×2) done; go criteria met on 3 of 4 rules. Results: [analysis_smoke50.md](d2-crema-d/results/analysis_smoke50.md).
+- 2026-12-04: control run (cue prompt, no-Neutral, text only, content-free calibration): the Neutral bias is partly words and partly prior, but the gap to human distributions survives all fixes. Results: [analysis_control50.md](d2-crema-d/results/analysis_control50.md).
