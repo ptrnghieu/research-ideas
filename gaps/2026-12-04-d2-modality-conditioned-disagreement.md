@@ -1,0 +1,101 @@
+# Gap Scorecard: Do audio-visual MLLMs disagree like humans? Modality-conditioned distributional alignment
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-04 |
+| Scored by | Claude (first pass, needs your review) |
+| Area | MER / MLLM / subjectivity (D2, overlaps D3) |
+| Status | scored → **refine** |
+
+## 1. The gap in one sentence
+Recent work checks whether *speech* LLMs match the spread of human emotion judgements, but
+nobody has tested whether *audio-visual* MLLMs match human judgement distributions **under
+the same modality condition** (audio-only vs. video-only vs. both). That would show whether
+models are uncertain for the same reasons humans are.
+
+## 2. Context
+- **Problem:** emotion labels are subjective. Raters disagree, and *how much* they disagree
+  depends on which cues they get (a voice alone is more ambiguous than voice + face).
+  Majority-vote labels throw this information away.
+- **What exists today:**
+  - Speech-only distribution work: VoxEmo shows zero-shot speech LLMs align with human
+    label distributions. Other work uses audio-language models to add synthetic annotations.
+  - MLLMs that output distributions or calibrated confidence: UEmo-D1, DSPO (images only),
+    EmoCaliber (cited in the IJCAI-26 survey).
+  - Non-LLM continuous-affect models that predict annotator spread.
+- **What's missing:** a test of **audio-visual** MLLMs against human distributions, with
+  the modality condition matched between humans and models.
+- **Why it matters:**
+  - It tells us if model "uncertainty" means the same thing as human uncertainty, which
+    matters for safe deployment.
+  - It shows *which modality* drives disagreement for models versus humans.
+  - It links D2 (subjectivity) with D3 (modality reliance).
+
+## 3. Search log (evidence for novelty)
+| Date | Where | Query |
+|---|---|---|
+| 2026-12-04 | arXiv API (2025–26) | emotion + (subjectivity / annotator disagreement / label distribution / soft labels) + LLM terms |
+| 2026-12-04 | arXiv API | emotion + (calibration / uncertainty / confidence) + LLM terms |
+| 2026-12-04 | arXiv API | emotion + (perspectivist / pluralistic / vote distribution / disagreement) + (multimodal / speech / video) |
+| 2026-12-04 | arXiv API | (CREMA-D / MSP-IMPROV / MSP-Podcast) + LLM terms + (distribution / ambiguity / soft label) |
+| 2026-12-04 | arXiv API | emotion + (audio-only / visual-only) + human raters + LLM terms |
+
+**Closest papers:**
+
+| Paper | What it does | Why it doesn't already fill the gap |
+|---|---|---|
+| Zhang et al., *VoxEmo*, arXiv:2603.08936 (2026) | SER benchmark for speech LLMs; distribution-aware soft-label protocol; finds speech LLMs align with human distributions | **Speech only**; no visual modality, no modality-conditioned comparison |
+| Zhang et al., *Scaling Ambiguity*, arXiv:2601.14620 (2026) | Audio-language models generate synthetic annotations to improve label distributions (IEMOCAP, MSP-Podcast) | Speech only; uses models to *produce* labels, not to test alignment per modality |
+| Yu et al., *Disentangling Reasoning in LALMs for Ambiguous Emotion Prediction*, arXiv:2603.08230 (2026) | Ambiguous emotion prediction with audio-language models | Speech only |
+| Wu et al., *UEmo-D1*, arXiv:2611.24481 (2026) | MER decision model outputting calibrated distributions over options across 6 MER tasks | Distributions over *candidate options*; no human-distribution comparison per modality condition |
+| Ye et al., *DSPO*, arXiv:2609.36775 (2026) | RL with a context-grounded emotion distribution prior (VAD) for subjective emotion reasoning | Images only; distribution prior is built, not compared with human raters |
+| Bellver-Soler et al., *ASOM*, arXiv:2610.22401 (2026) | Small model trained on listener vote distributions; ALMs are poorly calibrated | Speech only; not an MLLM study |
+| Pinitas & Maglogiannis, *Beyond the Mean*, arXiv:2604.07198 (2026) | Predicts annotator distribution (Beta) for continuous affect on SEWA/RECOLA | Not LLM-based; continuous affect only |
+
+## 4. Scores
+
+| # | Criterion | Weight | Score (1–5) | Weighted | Justification / evidence |
+|---|---|---|---|---|---|
+| 1 | Gap is real (novelty) | 20 | 4 | 80 | No audio-visual, modality-matched study found. But speech-only versions exist (VoxEmo), so the step is specific, not huge |
+| 2 | Significance | 20 | 4 | 80 | Named open direction in the IJCAI-26 survey ("subjectivity-embraced framework") and S7 (evaluation); trust/calibration matters |
+| 3 | Technical insight | 15 | 3 | 45 | As a pure evaluation study it's an analysis paper. Becomes a 4 if it adds a method (e.g. modality-conditioned distribution training) |
+| 4 | Evaluability | 15 | 4 | 60 | CREMA-D has ratings in audio-only, visual-only and audio-visual conditions; IEMOCAP and MSP-IMPROV have multiple evaluators. Metrics: JS divergence, entropy correlation, ECE |
+| 5 | Timeliness / scoop risk | 10 | 3 | 30 | Very active area (VoxEmo, UEmo-D1, DSPO in 2026). The audio-visual extension is an obvious next step for those groups |
+| 6 | Pilot speed | 10 | 5 | 50 | Zero-shot inference with an open omni model (e.g. Qwen2.5-Omni-7B) on CREMA-D; no training needed |
+| 7 | Feasibility | 10 | 5 | 50 | Public data and open models; modest compute |
+| | **Total** | **100** | | **395** | |
+
+**Final score = 395 / 100 = 3.95**
+
+**Decision:** ☐ Pursue (≥ 4.0) ☑ **Refine (3.0–3.9)** ☐ Drop (< 3.0)
+→ Just below the "pursue" line. Adding a method contribution (insight 3 → 4) lifts it to 4.10.
+
+## 5. Evaluation plan (if pursued)
+- **Benchmarks:** CREMA-D (main: per-rater votes under A / V / AV; the 12 fixed sentences
+  keep the words similar, which isolates nonverbal cues); IEMOCAP and MSP-IMPROV
+  (multi-evaluator labels).
+- **Metrics:** Jensen–Shannon divergence to human vote distributions; correlation between
+  model entropy and human entropy; expected calibration error (ECE); all **per modality condition**.
+- **Baselines:** zero-shot omni MLLMs (verbalised probabilities vs. token-probability
+  read-out); a supervised soft-label classifier; VoxEmo's prompt-ensemble protocol.
+
+## 6. Pilot idea
+- **Smallest experiment:** run one open omni MLLM on ~500 CREMA-D clips in A, V and AV
+  modes. Read emotion distributions from token probabilities. Compare with human votes
+  per mode.
+- **Expected if the idea works:** a clear, systematic mismatch, e.g. the model is
+  over-confident on audio-only clips where humans are most divided, or its uncertainty
+  doesn't drop when video is added the way human uncertainty does.
+- **Expected if it fails:** model and human distributions match well in every condition.
+  That makes it a weaker "negative" paper, and we'd move on.
+- **Where to run:** Kaggle (T4/P100, 7B model in 4-bit) or Vast.ai.
+- **Rough time:** 1–2 weeks.
+
+## 7. Risks and open questions
+- **Verify CREMA-D details and licence** (rating modes, number of raters per clip) before relying on it.
+- Acted data (CREMA-D, IEMOCAP) may not reflect spontaneous emotion.
+- How to get reliable distributions from generative MLLMs (token probabilities vs. sampling vs. verbalised).
+- Scoop risk from groups working on VoxEmo-style benchmarks.
+
+## 8. Notes / revision history
+- 2026-12-04: first scoring. This gap absorbs part of D3 (modality reliance).
