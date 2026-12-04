@@ -33,6 +33,8 @@ based on that location.
 |---|---|---|
 | 2026-12-04 | arXiv API (2025–26) | emotion + (interpretability / mechanistic / probing / activation patching / steering / SAE / heads) + LLM terms |
 | 2026-12-04 | arXiv API | emotion + (probing / interpretability / mechanistic / logit lens / heads / SAE) + (omni / audio-visual / audio language model / VLM / MLLM) |
+| 2026-12-04 | ACL Anthology (all venues, 2025–26; 33,669 papers with abstracts) | emotion terms + gap keywords + LLM/MLLM terms (+ multimodal terms), on title and abstract |
+| 2026-12-04 | CVF open access: CVPR 2025, CVPR 2026, ICCV 2025 + all their workshops incl. ABAW (12,227 titles) | emotion/affect/sentiment/valence/expression in title → abstracts read for relevant hits |
 
 **Closest papers:**
 
@@ -44,25 +46,29 @@ based on that location.
 | Sun et al., *EmoMM / CHASE*, arXiv:2605.01024 (2026) | Detects conflicts and steers attention heads at inference time | Fix is head-level steering; no full mechanistic trace of *where* evidence is lost. **Closest competitor** |
 | Cho & Park, *Cross-Modal Inconsistency through Representation Subspaces in Omni Models*, arXiv:2611.22619 (2026) | Representation subspaces that predict or cause cross-modal answer disagreement | General (not emotion); for semantically *equivalent* inputs, not conflicting ones |
 | Peng et al., *Beyond the Transcript*, arXiv:2611.11573 (2026) | Audio LMs under-use the recording; linear probes suggest the information is present | Behavioural and probing only; not emotion conflict; no causal localisation |
+| **Liang et al., *Encoded but Not Express: Probing Subtle Speech-Conditioned Emotion in LALMs*, AACL-IJCNLP 2026** | Audio LMs encode fine-grained vocal emotion in hidden states but use it weakly | **Essentially the "encoded but ignored" finding, for audio.** Not about conflict or video |
+| **Jo et al., *Where Does the Sound Go? Tracing Acoustic Information Loss in Audio-Conditioned LLMs*, Findings of EMNLP 2026** | Traces acoustic info (incl. emotion) through encoder → projector → LM layers; probes recover it at the last layer while answers trail by up to 83 points | Localises the loss for **audio** (incl. emotion); not audio-visual conflict |
+| Zhao, Schuller & Sisman, *Discovering and Causally Validating Emotion-Sensitive Neurons in LALMs*, ACL 2026 | Causal emotion neurons in Qwen2.5-Omni, Kimi-Audio, Audio Flamingo 3 | Audio only; no conflict |
+| Chen et al., *CREMA-ASIS*, Findings of EMNLP 2026 | Layer-wise analysis of modality dominance under audio–text incongruity | Audio + text only; probing, not causal patching |
 | Shu et al., *Why Are Some Emotions Harder for LLMs?*, arXiv:2604.25866 (2026) | SAE causal features for emotion inference | Text-only |
 
 ## 4. Scores
 
 | # | Criterion | Weight | Score (1–5) | Weighted | Justification / evidence |
 |---|---|---|---|---|---|
-| 1 | Gap is real (novelty) | 20 | 3 | 60 | The specific angle (conflict resolution) is open, but omni-emotion interpretability exploded in Aug–Nov 2026 and EmoMM is close |
+| 1 | Gap is real (novelty) | 20 | 2 | 40 | **Lowered after wider search.** "Encoded but weakly used" is already shown for audio (Liang et al., AACL 2026; Jo et al., EMNLP Findings 2026), and layer-wise dominance under audio–text conflict exists (CREMA-ASIS). Only the **audio-visual (video + voice vs. words)** conflict mechanism is still open |
 | 2 | Significance | 20 | 4 | 80 | Named in the IJCAI-26 survey ("mechanism-level exploration") and S13; explains D3 |
-| 3 | Technical insight | 15 | 5 | 75 | Mechanistic, causal and explanatory: the strongest "why" contribution of the four |
+| 3 | Technical insight | 15 | 4 | 60 | Still mechanistic and causal, but the headline finding is now expected from the audio papers, so less surprising |
 | 4 | Evaluability | 15 | 4 | 60 | Conflict benchmarks exist (CA-MER, EmoMM); success = causal recovery of the nonverbal-correct answer |
 | 5 | Timeliness / scoop risk | 10 | 2 | 20 | Several groups are working on omni-model emotion internals right now |
 | 6 | Pilot speed | 10 | 4 | 40 | Probing and logit-lens on one omni model under conflict is quick; patching takes longer |
 | 7 | Feasibility | 10 | 4 | 40 | 7B omni models with activation hooks; Kaggle T4 memory is tight for audio+video, so Vast.ai is likely better |
-| | **Total** | **100** | | **375** | |
+| | **Total** | **100** | | **340** | |
 
-**Final score = 375 / 100 = 3.75**
+**Final score = 340 / 100 = 3.40** (was 3.75 before the ACL/CVF search)
 
 **Decision:** ☐ Pursue ☑ **Refine** ☐ Drop
-→ High insight, but scoop risk is high. Could become the "why" half of a D2 or D3 paper.
+→ The audio version is taken. Best used as a **small explanatory part** of D2 (e.g. explaining a mismatch with human judgements), not as a stand-alone paper.
 
 ## 5. Evaluation plan (if pursued)
 - **Benchmarks:** CA-MER and EmoMM conflict subsets; constructed text–nonverbal conflicts on MELD and IEMOCAP.
@@ -84,4 +90,5 @@ based on that location.
 - Interpretability tooling for omni models (audio and video token handling) is less mature.
 
 ## 8. Notes / revision history
-- 2026-12-04: first scoring.
+- 2026-12-04: first scoring (3.75).
+- 2026-12-04: rescored to 3.40 after the ACL Anthology search found 3 close audio-LM papers (AACL 2026, EMNLP Findings 2026, ACL 2026).

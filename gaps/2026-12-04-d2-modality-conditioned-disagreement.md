@@ -39,6 +39,9 @@ models are uncertain for the same reasons humans are.
 | 2026-12-04 | arXiv API | emotion + (perspectivist / pluralistic / vote distribution / disagreement) + (multimodal / speech / video) |
 | 2026-12-04 | arXiv API | (CREMA-D / MSP-IMPROV / MSP-Podcast) + LLM terms + (distribution / ambiguity / soft label) |
 | 2026-12-04 | arXiv API | emotion + (audio-only / visual-only) + human raters + LLM terms |
+| 2026-12-04 | ACL Anthology (all venues, 2025–26; 33,669 papers with abstracts) | emotion terms + gap keywords + LLM/MLLM terms (+ multimodal terms), on title and abstract |
+| 2026-12-04 | CVF open access: CVPR 2025, CVPR 2026, ICCV 2025 + all their workshops incl. ABAW (12,227 titles) | emotion/affect/sentiment/valence/expression in title → abstracts read for relevant hits |
+| 2026-12-04 | ACL Anthology | emotion + (CREMA-D / MSP-IMPROV / MSP-Podcast / annotator disagreement / label distribution / soft label / ambiguous emotion), no LLM filter |
 
 **Closest papers:**
 
@@ -50,7 +53,9 @@ models are uncertain for the same reasons humans are.
 | Wu et al., *UEmo-D1*, arXiv:2611.24481 (2026) | MER decision model outputting calibrated distributions over options across 6 MER tasks | Distributions over *candidate options*; no human-distribution comparison per modality condition |
 | Ye et al., *DSPO*, arXiv:2609.36775 (2026) | RL with a context-grounded emotion distribution prior (VAD) for subjective emotion reasoning | Images only; distribution prior is built, not compared with human raters |
 | Bellver-Soler et al., *ASOM*, arXiv:2610.22401 (2026) | Small model trained on listener vote distributions; ALMs are poorly calibrated | Speech only; not an MLLM study |
-| Pinitas & Maglogiannis, *Beyond the Mean*, arXiv:2604.07198 (2026) | Predicts annotator distribution (Beta) for continuous affect on SEWA/RECOLA | Not LLM-based; continuous affect only |
+| Pinitas & Maglogiannis, *Beyond the Mean*, arXiv:2604.07198 (2026; CVPR 2026 ABAW workshop) | Predicts annotator distribution (Beta) for continuous affect on SEWA/RECOLA | Not LLM-based; continuous affect only |
+| Chen et al., *When Vocal Tone and Literal Meaning Diverge (CREMA-ASIS)*, Findings of EMNLP 2026 | Builds an audio–text incongruity set from CREMA-D (synthesised speech); finds audio LMs follow the words | Uses CREMA-D for **incongruity**, not human **vote distributions**; no visual modality |
+| Lin et al., *LLM-MC-Affect*, ACL 2026 | Samples an LLM many times (Monte Carlo) to estimate emotion distributions and ambiguity | Text only; useful **method** for getting distributions from generative models |
 
 ## 4. Scores
 
@@ -99,3 +104,4 @@ models are uncertain for the same reasons humans are.
 
 ## 8. Notes / revision history
 - 2026-12-04: first scoring. This gap absorbs part of D3 (modality reliance).
+- 2026-12-04: wider search (ACL Anthology + CVF). No paper comparing audio-visual MLLMs with human vote distributions per modality condition was found. **Score unchanged (3.95).**

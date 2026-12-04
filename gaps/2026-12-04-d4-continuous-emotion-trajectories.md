@@ -38,11 +38,17 @@ datasets with frame-level labels have existed for years.
 | 2026-12-04 | arXiv API | (valence / arousal / emotion dynamics) + (continuous / frame-level / Aff-Wild2 / ABAW) + LLM terms |
 | 2026-12-04 | arXiv API | (Aff-Wild2 / ABAW / SEWA / RECOLA / AFEW-VA) + LLM terms |
 | 2026-12-04 | arXiv API | emotion + (change point / emotion shift / transition) + (video / multimodal / conversation) |
+| 2026-12-04 | ACL Anthology (all venues, 2025–26; 33,669 papers with abstracts) | emotion terms + gap keywords + LLM/MLLM terms (+ multimodal terms), on title and abstract |
+| 2026-12-04 | CVF open access: CVPR 2025, CVPR 2026, ICCV 2025 + all their workshops incl. ABAW (12,227 titles) | emotion/affect/sentiment/valence/expression in title → abstracts read for relevant hits |
 
 **Closest papers:**
 
 | Paper | What it does | Why it doesn't already fill the gap |
 |---|---|---|
+| **Abdelfattah et al., *OSMO: Open-vocabulary Self-eMOtion Tracking*, CVPR 2026** | Egocentric (smart-glasses) emotion **timelines**; a large multimodal model (OSIRIS) tracks emotion over time using personal history | Close: continuous tracking with an LMM. Differs: **egocentric self-emotion**, categorical/open-vocabulary timelines, not frame-level valence/arousal of a filmed person |
+| **Guo et al., *EmoS*, ACL 2026** | Benchmark with a 2-hour streaming-monologue subset capturing emotion evolution and turning points; MLLMs fine-tuned on it | Segment-level evolution and turning points, not dense continuous VA; small streaming set |
+| Ryumina et al., *Adaptive Multimodal Fusion for VA Estimation in-the-Wild*, CVPR 2026 ABAW workshop | Uses Qwen3-VL-4B to extract behaviour descriptions as one input to a VA regressor (Mamba) | MLLM only as a **feature extractor**, not end-to-end trajectory prediction |
+| Pinitas & Maglogiannis, *LaScA*, CVPR 2026 ABAW workshop | LLM-generated feature descriptions to model affective dynamics | Lightweight, LLM used offline; not an MLLM predicting trajectories |
 | Hu et al., *EmoTrans*, arXiv:2604.23348 (2026) | MLLM benchmark: emotion change detection, state ID, transition reasoning, next-emotion prediction (1,000 clips, QA format) | **Discrete QA**, not continuous trajectories |
 | Zhang et al., *DAR*, arXiv:2607.10238 (2026) | Dense, event-aligned affect transitions with causal chains; DAR-R1 model | **Viewer-centric** (evoked emotion), categorical segments |
 | Zhang et al., *LongEmo*, arXiv:2609.40079 (2026) | Long-video emotion benchmark plus a memory-augmented agent | Episodic QA over long videos, not continuous signals |
@@ -56,16 +62,16 @@ datasets with frame-level labels have existed for years.
 
 | # | Criterion | Weight | Score (1–5) | Weighted | Justification / evidence |
 |---|---|---|---|---|---|
-| 1 | Gap is real (novelty) | 20 | 4 | 80 | No MLLM work on frame-level expressed-emotion trajectories found; nearby work is QA, viewer-centric or audio-only |
+| 1 | Gap is real (novelty) | 20 | 3 | 60 | **Lowered after wider search.** OSMO (CVPR 2026) already does LMM-based emotion *tracking over time* (egocentric), and EmoS (ACL 2026) covers streaming evolution. Frame-level VA trajectories of a filmed person by an MLLM remain open, but the gap is narrower |
 | 2 | Significance | 20 | 4 | 80 | S1 calls this "critical yet underexplored"; S3, S11 and S7 back it |
 | 3 | Technical insight | 15 | 3 | 45 | Needs a real method idea (e.g. how a generative model outputs time-aligned continuous values) to go beyond "MLLMs do badly" |
 | 4 | Evaluability | 15 | 4 | 60 | Established dense benchmarks and metrics (CCC). Access needs academic agreements (Aff-Wild2, SEWA, RECOLA) |
-| 5 | Timeliness / scoop risk | 10 | 4 | 40 | Rising interest (EmoTrans, DAR) but no one on this exact formulation yet |
+| 5 | Timeliness / scoop risk | 10 | 3 | 30 | Several groups converging (OSMO, EmoS, EmoTrans, DAR); ABAW teams already plug MLLMs into VA pipelines |
 | 6 | Pilot speed | 10 | 3 | 30 | Long videos with dense outputs are heavier; dataset access requests add delay |
 | 7 | Feasibility | 10 | 3 | 30 | Long video plus audio in MLLMs is memory-heavy; probably Vast.ai, not Kaggle |
-| | **Total** | **100** | | **365** | |
+| | **Total** | **100** | | **335** | |
 
-**Final score = 365 / 100 = 3.65**
+**Final score = 335 / 100 = 3.35** (was 3.65 before the ACL/CVF search)
 
 **Decision:** ☐ Pursue ☑ **Refine** ☐ Drop
 → Good novelty, but slower and heavier. The main issue is feasibility and access, not the idea.
@@ -91,4 +97,5 @@ datasets with frame-level labels have existed for years.
   head (cf. the discriminative read-out on Qwen2.5-Omni, arXiv:2606.05713).
 
 ## 8. Notes / revision history
-- 2026-12-04: first scoring.
+- 2026-12-04: first scoring (3.65).
+- 2026-12-04: rescored to 3.35 after the CVF/ACL search found OSMO (CVPR 2026), EmoS (ACL 2026) and MLLM-feature VA pipelines at ABAW 2026.
