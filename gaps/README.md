@@ -18,3 +18,5 @@ One scorecard per candidate research gap.
 Scores updated 2026-12-04 after the wider search: arXiv; ACL Anthology 2025–26; CVPR 2025/26, ICCV 2025 and workshops; ACM MM 2025–26; ICASSP 2025–26; Interspeech 2025–26.
 
 Directions: see [`../landscape/overview.md`](../landscape/overview.md).
+
+Method novelty check for D2 (2026-12-05): [2026-12-05-d2-method-novelty-check.md](2026-12-05-d2-method-novelty-check.md).
