@@ -142,7 +142,7 @@ def load(dataset, runs, votes_path, condition):
     clips = sorted(set(m.index.get_level_values(0)) & set(v["clip"]) - cfg["exclude"])
     clips = [c for c in clips if all((c, md) in m.index for md in MODES)]
     model = {md: m.xs(md, level="mode").loc[clips, P].to_numpy() for md in MODES}
-    model = {md: x / x.sum(1, keepdims=True) for md, x in model.items()}
+    model = {md: x.astype(np.float64) / x.astype(np.float64).sum(1, keepdims=True) for md, x in model.items()}
     human = {md: v[v["mode"] == md].set_index("clip").loc[clips, codes].to_numpy().astype(float) for md in MODES}
     meta = v.drop_duplicates("clip").set_index("clip").loc[clips]
     if dataset == "crema":

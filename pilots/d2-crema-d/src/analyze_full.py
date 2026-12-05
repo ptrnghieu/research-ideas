@@ -140,7 +140,8 @@ def main():
 
     def model(cond):
         x = d[(d["condition"] == cond) & (d["item"] != "NULL")].groupby(["item", "mode"])[P].mean()
-        return {m: x.xs(m, level="mode").loc[clips, P].to_numpy() for m in MODES}
+        out = {m: x.xs(m, level="mode").loc[clips, P].to_numpy().astype(np.float64) for m in MODES}
+        return {m: v / v.sum(1, keepdims=True) for m, v in out.items()}  # float16 runs can sum to 1 + 1e-7
 
     def prior(cond):
         x = d[(d["condition"] == cond) & (d["item"] == "NULL")].groupby("mode")[P].mean()
