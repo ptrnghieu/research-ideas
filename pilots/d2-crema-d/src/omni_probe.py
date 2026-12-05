@@ -63,6 +63,20 @@ CUE_INSTRUCTION = {
     "AV": "Ignore the meaning of the words; judge only from the tone of voice and the facial expression.",
 }
 
+def word_question(names, instruction: str = "") -> str:
+    """Open read-out: answer with one emotion word (no letters), sampled many times."""
+    lead = f"{instruction}\n" if instruction else ""
+    return (f"{lead}Which emotion does the person express? Answer with exactly one word from this list: "
+            + ", ".join(n.lower() for n in names) + ".")
+
+
+def verbal_question(names, instruction: str = "") -> str:
+    """Stated-probability read-out: one line per emotion, numbers summing to 100."""
+    lead = f"{instruction}\n" if instruction else ""
+    return (f"{lead}How likely is each emotion? Reply with one line per emotion in the form 'emotion: number', "
+            "where the numbers are percentages that sum to 100. Emotions: " + ", ".join(n.lower() for n in names) + ".")
+
+
 # Qwen2.5-Omni expects this system prompt.
 SYSTEM_PROMPT = (
     "You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, capable of "
@@ -170,9 +184,10 @@ def question(order: list[int], instruction: str = "", names: list[str] = EMO_NAM
 
 def conversation(mode: str, media: dict[str, Path] | None, order: list[int], fps: float,
                  instruction: str = "", sentence: str = "", names: list[str] = EMO_NAMES,
-                 intro: dict[str, str] = INTRO, max_pixels: int | None = None) -> list[dict]:
-    """mode A / V / AV use media; mode T is text only and uses `sentence`."""
-    q = question(order, instruction, names)
+                 intro: dict[str, str] = INTRO, max_pixels: int | None = None, qtext: str | None = None) -> list[dict]:
+    """mode A / V / AV use media; mode T is text only and uses `sentence`. `qtext` replaces the
+    multiple-choice question (used by the robustness read-outs)."""
+    q = qtext if qtext is not None else question(order, instruction, names)
     if mode == "T":
         content = [{"type": "text", "text": intro["T"].format(sentence=sentence) + "\n" + q}]
     else:
@@ -204,7 +219,7 @@ def load_wav(path: Path) -> np.ndarray:
     return y
 
 
-def make_inputs(processor, conv: list[dict], mode: str, media: dict[str, Path]):
+def make_inputs(processor, conv: list[dict], mode: str, media: dict[str, Path], image_patch_size: int = 14):
     """Processor inputs (tested with transformers 5.26).
 
     We decode audio ourselves (16 kHz wav) and pass it in, instead of letting the libraries pull
@@ -220,7 +235,8 @@ def make_inputs(processor, conv: list[dict], mode: str, media: dict[str, Path]):
         return processor(text=text, return_tensors="pt", padding=True)
     if mode == "A":
         return processor(text=text, audio=[load_wav(media["A"])], return_tensors="pt", padding=True)
-    video, sample_fps = fetch_video(conv[1]["content"][0], return_video_sample_fps=True)
+    video, sample_fps = fetch_video(conv[1]["content"][0], return_video_sample_fps=True,
+                                    image_patch_size=image_patch_size)
     kw = dict(text=text, videos=[video], fps=sample_fps, return_tensors="pt", padding=True)
     if mode == "V":
         return processor(**kw)
