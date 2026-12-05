@@ -17,6 +17,8 @@ Plan: [../2026-12-04-d2-crema-d-pilot-plan.md](../2026-12-04-d2-crema-d-pilot-pl
 | `data/emotiontalk_votes.csv`, `data/emotiontalk_transcripts.csv` | EmotionTalk: 5 annotators' labels per clip for each of T / A / V / AV (7 emotions, confidence 1–9), split, duration; transcripts |
 | `src/et_prep.py`, `kaggle/build_et_notebooks.py` | EmotionTalk media preparation (streams from Hugging Face, keeps one split, shrinks video to 360×640) and notebook builder |
 | `kaggle/et_prep_test/`, `kaggle/et_qwen_test/` | EmotionTalk test split (1,929 clips): CPU prep notebook, then Qwen2.5-Omni run (T, A, V, AV × standard + cue) |
+| `src/minicpm_probe.py`, `kaggle/build_minicpm_notebooks.py` | Second model, MiniCPM-o 4.5 (transformers 4.51.0): same questions and read-out; voice + face fed as 1 frame + 1 s of audio per second, as the model's own helper does |
+| `kaggle/mcpm_crema_part1/`, `kaggle/mcpm_crema_part2/`, `kaggle/mcpm_et_test/` | MiniCPM-o 4.5 runs: CREMA-D in two seeded-random halves (3,720 clips each), and the EmotionTalk test split |
 | `src/analyze.py`, `src/analyze_controls.py`, `src/analyze_full.py`, `results/` | Model vs. human analysis (full run: cluster bootstrap over actors); smoke, control and full results |
 
 ## Tested so far (on CPU, no GPU)
@@ -27,8 +29,9 @@ Plan: [../2026-12-04-d2-crema-d-pilot-plan.md](../2026-12-04-d2-crema-d-pilot-pl
 - **Not yet tested:** the real 7B weights on a GPU (fp16 on T4 may give NaNs; the notebook counts them).
 
 ## Versions
-transformers 5.26.0 (pinned in the notebook; the Qwen2.5-Omni processor API changed a lot
+Qwen notebooks: transformers 5.26.0 (pinned; the Qwen2.5-Omni processor API changed a lot
 between versions), qwen-omni-utils 0.0.9, decord for video reading.
+MiniCPM-o notebooks: transformers 4.51.0 (required by the model card), decord.
 
 ## Rebuild and push
 ```bash
