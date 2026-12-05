@@ -12,9 +12,9 @@ Plan: [../2026-12-04-d2-crema-d-pilot-plan.md](../2026-12-04-d2-crema-d-pilot-pl
 | `kaggle/smoke50/` | First run: 50 clips × 3 modes × 3 option orders (450 forward passes) |
 | `kaggle/build_control_notebook.py`, `kaggle/control50/` | Controls on the same 50 clips: cue prompt, no-Neutral options, text only, content-free inputs, reproducibility check |
 | `kaggle/build_full_notebook.py` | Builds the full-run notebooks (media from the Kaggle CREMA-D dataset; resumable; stops before the 12-hour limit) |
-| `kaggle/full_part1/`, `kaggle/full_part2/` | Full run, two halves (every other clip): 3,721 clips each × 3 modes × standard + cue prompt × 1 option order, plus content-free inputs |
+| `kaggle/full_part1/`, `kaggle/full_part2/` | Full run as executed, two halves of 3,721 clips × 3 modes × standard + cue prompt × 1 option order, plus content-free inputs. The split alternated sorted names, so each half is unbalanced by emotion; together they are complete |
 | `kaggle/subset600_orders12/` | Optional: option orders 2 and 3 on the 600-clip subset |
-| `src/analyze.py`, `src/analyze_controls.py`, `results/` | Model vs. human analysis; smoke and control results |
+| `src/analyze.py`, `src/analyze_controls.py`, `src/analyze_full.py`, `results/` | Model vs. human analysis (full run: cluster bootstrap over actors); smoke, control and full results |
 
 ## Tested so far (on CPU, no GPU)
 - Media prep with ffmpeg on real CREMA-D clips, all three modes.

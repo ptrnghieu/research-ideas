@@ -1,0 +1,5 @@
+condition,item,mode,order,error
+standard,1064_IEO_DIS_MD,V,0,"OutOfMemoryError('CUDA out of memory. Tried to allocate 19.25 GiB. GPU 0 has a total capacity of 14.56 GiB of which 2.53 GiB is free. Including non-PyTorch memory, this process has 12.03 GiB memory in"
+cue,1064_IEO_DIS_MD,V,0,"OutOfMemoryError('CUDA out of memory. Tried to allocate 19.27 GiB. GPU 0 has a total capacity of 14.56 GiB of which 2.70 GiB is free. Including non-PyTorch memory, this process has 11.86 GiB memory in"
+standard,1064_IEO_DIS_MD,AV,0,"OutOfMemoryError('CUDA out of memory. Tried to allocate 23.90 GiB. GPU 0 has a total capacity of 14.56 GiB of which 2.69 GiB is free. Including non-PyTorch memory, this process has 11.87 GiB memory in"
+cue,1064_IEO_DIS_MD,AV,0,"OutOfMemoryError('CUDA out of memory. Tried to allocate 23.96 GiB. GPU 0 has a total capacity of 14.56 GiB of which 2.68 GiB is free. Including non-PyTorch memory, this process has 11.88 GiB memory in"

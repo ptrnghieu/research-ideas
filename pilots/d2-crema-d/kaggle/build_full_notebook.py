@@ -9,7 +9,8 @@ Media are read from the Kaggle dataset `orvile/crema-d-emotional-multimodal-data
 2020). Missing files fall back to the official GitHub storage.
 
 Examples:
-  # the two halves of the full run (every other clip, so each half is a representative sample)
+  # two halves (seeded random split; the notebooks in full_part1/2 were built with an older,
+  # name-alternating split that unbalanced emotions per half)
   python build_full_notebook.py --clips ../data/human_votes.csv --part 1 --of 2 --orders 0 --name full_part1
   python build_full_notebook.py --clips ../data/human_votes.csv --part 2 --of 2 --orders 0 --name full_part2
   # optional: the other two option orders on the 600-clip subset
@@ -163,9 +164,13 @@ def main():
     ap.add_argument("--of", type=int, default=1)
     a = ap.parse_args()
     clips = sorted(pd.read_csv(a.clips)["clip"].unique())
-    clips = clips[a.part - 1::a.of]
-    note = (f"Part {a.part} of {a.of}: every {a.of}{'nd' if a.of == 2 else 'th'} clip "
-            f"starting from clip {a.part} ({len(clips)} clips)." if a.of > 1 else f"{len(clips)} clips.")
+    if a.of > 1:
+        # Shuffle with a fixed seed before splitting. (Splitting the sorted names directly, as the
+        # first full run did, alternates emotions, because names sort as actor_sentence_EMOTION.)
+        clips = list(pd.Series(clips).sample(frac=1, random_state=0))
+        clips = sorted(clips[a.part - 1::a.of])
+    note = (f"Part {a.part} of {a.of} of a seeded random split ({len(clips)} clips)." if a.of > 1
+            else f"{len(clips)} clips.")
     write(build(clips, a.name, a.orders, note), a.name)
     meta_path = HERE / a.name / "kernel-metadata.json"
     meta = json.load(open(meta_path))
