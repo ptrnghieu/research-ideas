@@ -83,6 +83,9 @@ def main():
     ap.add_argument("--dtype", default="bfloat16")
     ap.add_argument("--max-hours", type=float, default=1e9)
     ap.add_argument("--smoke", type=int, default=0, help="run N items, print free-text answers, save nothing")
+    ap.add_argument("--lora", type=Path, default=None, help="LoRA adapter folder from finetune.py (Qwen models)")
+    ap.add_argument("--drop-surprise", action="store_true",
+                    help="EmotionTalk with CREMA-D's 6 emotions (no Surprise option), e.g. for fine-tuned models")
     a = ap.parse_args()
 
     os.environ.setdefault("FORCE_QWENVL_VIDEO_READER", "decord")
@@ -95,6 +98,8 @@ def main():
         # default: the test split; --clips can select any EmotionTalk clips
         clips = sorted(votes["clip"].unique()) if a.clips else sorted(votes[votes["split"] == "test"]["clip"].unique())
         tr = pd.read_csv(data / "emotiontalk_transcripts.csv", keep_default_na=False).set_index("clip")["transcript"].to_dict()
+        if a.drop_surprise:
+            names, orders, codes, nopt = op.ET_NAMES[:6], op.ORDERS, op.ET_CODES[:6], 6
         modes = ["T", "A", "V", "AV"]
         media_for = lambda c: {"A": a.media / f"{c}_A.wav", "V": a.media / f"{c}_V.mp4",
                                "AV": a.media / f"{c}_AV.mp4", "AV_wav": a.media / f"{c}_AV.wav"}
@@ -120,6 +125,11 @@ def main():
     random.Random(0).shuffle(order_run)  # fixed random order: a run that stops early is still representative
 
     ad = om.make_adapter(a.model, a.model_path, dtype)
+    if a.lora:
+        from peft import PeftModel
+
+        ad.set_net(PeftModel.from_pretrained(ad.net, str(a.lora)))
+        print("LoRA adapter loaded:", a.lora)
     print("model loaded:", a.model, "| GPUs:", [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])
 
     if a.smoke:

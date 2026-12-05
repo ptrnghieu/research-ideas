@@ -139,3 +139,15 @@ are frozen, and it removes the vision/audio cost from every training step.
    (roughly $50–100 for the full set of runs; you rent and pay)?
 2. **Scope:** full plan including 5-fold cross-validation, or a lighter first round (single split; B3, B4 and the method only) and decide after?
 3. **Semi-supervised variant (A3):** include it in the first round, or later?
+
+## Update 2026-12-06: perception-only test (replaces the integration-aware objective)
+The integration discrepancy analysis showed that, on CREMA-D, the gap is in the single-cue answers, not the combination.
+The fine-tuning test is now **perception-only**: LoRA on A and V versions only (soft human-vote targets, shuffled options),
+selection on validation A+V, and the question is whether the never-trained AV answer improves on test actors (and
+zero-shot on EmotionTalk, 6 shared emotions). Baselines: plain fine-tuning on A+V+AV, majority labels, the training-free
+method and post-hoc calibration. Code: `d2-crema-d/src/finetune.py` (tested end to end with a tiny model); jobs in
+`d2-crema-d/vastai/README.md` §5.
+
+Pre-registered criterion: on the 19 test actors, the perception-only adapter improves the log-likelihood of human AV
+votes over zero-shot and over post-hoc calibration of the AV answer, with the 95% interval (cluster bootstrap over actors)
+excluding 0.

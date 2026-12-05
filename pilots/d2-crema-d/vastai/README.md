@@ -56,3 +56,33 @@ Each job writes one CSV (and `*_errors.csv` if anything failed) in `$W/out/`. Co
 `scp -P <port> root@<host>:/workspace/out/*.csv .` (port and host are shown on the Vast.ai instance page), and send them.
 
 **Stop the machine** on Vast.ai when the jobs are done — billing continues while it is running.
+
+## 5. Fine-tuning test (perception-only), Qwen2.5-Omni-7B, CREMA-D
+Trains LoRA adapters on human vote distributions for **voice-only and face-only clips only** (62 training actors),
+then checks whether the **voice + face** answer improves without ever training on it. Validation on 10 actors picks
+the best adapter (using A and V only). Each run writes `best_adapter/`, `val_log.csv` and `config.json`.
+
+| # | Run | Command |
+|---|---|---|
+| F1 | Perception-only (the test) | `python finetune.py --media $W/data/crema --out $W/ft/percep_s0 --versions A V --seed 0` |
+| F2 | Plain fine-tuning on all versions (baseline) | `python finetune.py --media $W/data/crema --out $W/ft/all_s0 --versions A V AV --seed 0` |
+| F3 | Majority labels instead of vote distributions (baseline) | `python finetune.py --media $W/data/crema --out $W/ft/hard_s0 --versions A V --hard --seed 0` |
+| F4 | Seeds 1 and 2 of F1 and F2 (only if F1 looks promising) | same with `--seed 1`, `--seed 2` and new `--out` |
+
+About 10,000 training examples per epoch, 2 epochs; rough guess 2–4 h per run on an H100 (the log prints progress
+every 20 steps and validation scores every 150 steps — send me `val_log.csv` after the first validation if unsure).
+
+**Evaluate each adapter** on the 19 test actors and on EmotionTalk (6 shared emotions), with the same read-out as all
+other results:
+```bash
+for R in percep_s0 all_s0 hard_s0; do
+  python run_probe.py --model qwen25 --model-path Qwen/Qwen2.5-Omni-7B --lora $W/ft/$R/best_adapter --dataset crema \
+      --clips ../data/crema_test_clips.csv --conditions standard --media $W/data/crema --out $W/out/ft_${R}_crema_test.csv
+  python run_probe.py --model qwen25 --model-path Qwen/Qwen2.5-Omni-7B --lora $W/ft/$R/best_adapter --dataset et \
+      --drop-surprise --conditions standard --media $W/data/et_media --out $W/out/ft_${R}_et6.csv
+done
+# zero-shot reference for the 6-emotion EmotionTalk comparison (no adapter)
+python run_probe.py --model qwen25 --model-path Qwen/Qwen2.5-Omni-7B --dataset et --drop-surprise --conditions standard \
+    --media $W/data/et_media --out $W/out/zs_qwen25_et6.csv
+```
+Send back the `out/ft_*.csv`, `out/zs_qwen25_et6.csv` files and each run's `val_log.csv` and `config.json`.
