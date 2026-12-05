@@ -15,7 +15,9 @@ would flatten every target (3 pseudo-votes on ~10 real ones) and teach the model
 The option order is shuffled per example (all 720 orders), so the model can't learn letter positions.
 
 Split: the fixed actor split in ../data/actor_split.csv (train 62 / val 10 / test 19 actors). Validation runs every
---eval-every steps on val actors (A, V and AV); the adapter with the best validation A+V log-likelihood is kept.
+--eval-every steps on val actors (A, V and AV); the adapter with the best validation log-likelihood summed over the
+versions the run trains on is kept (perception-only: A+V, so AV stays untouched; all versions: A+V+AV, so the
+baseline is selected as fairly as the method).
 Evaluation of the kept adapter on test actors and on EmotionTalk is done with run_probe.py --lora (same read-out as
 every other result), so all numbers come from one code path.
 
@@ -186,7 +188,7 @@ def main():
             if step % a.eval_every == 0 or step == total_steps:
                 ev = evaluate(); ev.update(step=step, loss=float(np.mean(run_loss[-a.accum * a.eval_every:])))
                 log.append(ev); print("val:", ev, flush=True)
-                score = ev["A"] + ev["V"]  # selection uses only the trained versions; AV stays untouched
+                score = sum(ev[m] for m in a.versions)  # only the versions this run trains on
                 if score > best:
                     best = score
                     net.save_pretrained(a.out / "best_adapter")
@@ -195,7 +197,7 @@ def main():
     pd.DataFrame(log).to_csv(a.out / "val_log.csv", index=False)
     json.dump(vars(a) | {"media": str(a.media), "out": str(a.out), "total_steps": total_steps},
               open(a.out / "config.json", "w"), indent=2)
-    print("done; best val A+V log-likelihood:", best)
+    print(f"done; best validation log-likelihood summed over {'+'.join(a.versions)}:", best)
 
 
 if __name__ == "__main__":
