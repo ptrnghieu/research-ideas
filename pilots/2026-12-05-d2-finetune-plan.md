@@ -151,3 +151,5 @@ method and post-hoc calibration. Code: `d2-crema-d/src/finetune.py` (tested end 
 Pre-registered criterion: on the 19 test actors, the perception-only adapter improves the log-likelihood of human AV
 votes over zero-shot and over post-hoc calibration of the AV answer, with the 95% interval (cluster bootstrap over actors)
 excluding 0.
+
+Targets (changed 2026-12-06, before any real training): raw human vote proportions, no add-0.5 smoothing. Cross-entropy is linear in the target, so ~10-vote proportions are unbiased on average; smoothing would add ~3 pseudo-votes per clip and teach the model to be less certain than people. Majority-label baseline: ties share the mass equally.

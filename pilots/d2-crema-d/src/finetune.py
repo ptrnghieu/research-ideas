@@ -9,7 +9,9 @@ versions ONLY, then check whether the voice + face (AV) answer improves without 
   --hard              majority-vote labels instead of vote distributions (baseline B5)
 
 Training signal: the model's probabilities over the 6 option letters at the first answer token (the read-out used in
-all analyses), matched to the smoothed human vote distribution of that clip and version (KL / soft cross-entropy).
+all analyses), matched to the raw human vote proportions of that clip and version (soft cross-entropy). No smoothing:
+cross-entropy is linear in the target, so noisy ~10-vote proportions are unbiased on average, whereas add-k smoothing
+would flatten every target (3 pseudo-votes on ~10 real ones) and teach the model to be less certain than people.
 The option order is shuffled per example (all 720 orders), so the model can't learn letter positions.
 
 Split: the fixed actor split in ../data/actor_split.csv (train 62 / val 10 / test 19 actors). Validation runs every
@@ -71,11 +73,14 @@ def letter_logprobs(net, x, ids, mode):
 
 
 def target_for(counts, order, hard):
-    """Human vote distribution (add-0.5 smoothing) mapped to letter positions of this option order."""
+    """Human vote proportions (no smoothing) mapped to letter positions of this option order.
+    hard=True: the majority label; ties (common with ~10 votes) share the mass equally."""
+    counts = np.asarray(counts, float)
     if hard:
-        t = np.zeros(6); t[int(np.argmax(counts))] = 1.0
+        t = (counts == counts.max()).astype(float)
     else:
-        t = (counts + 0.5) / (counts + 0.5).sum()
+        t = counts.copy()
+    t = t / t.sum()
     return np.array([t[e] for e in order])
 
 
