@@ -121,7 +121,7 @@ def load(dataset, runs, votes_path, condition):
         groups = meta["actor"].astype(str).to_numpy()
         label = meta["emotion"].map(dict(zip(["ANG", "DIS", "FEA", "HAP", "NEU", "SAD"], range(6)))).to_numpy()
     else:
-        groups = (meta["group"].astype(str) + "_" + meta["speaker"].astype(str)).to_numpy()
+        groups = np.array(["_".join(c.split("_")[:2]) for c in clips])  # dialogues (only 4 speakers in the test split)
         av_final = v[v["mode"] == "AV"].set_index("clip").loc[clips, "final"]
         label = av_final.map({c: i for i, c in enumerate(codes)}).to_numpy()
     return clips, model, human, groups, label, cfg
@@ -139,7 +139,7 @@ def main():
 
     L = [f"# Cue combination: {a.model_name} vs. humans ({a.dataset})", "",
          "Do humans and the model combine voice (A) and face (V) evidence in the same way when they get both (AV)? "
-         "95% intervals: cluster bootstrap over " + ("actors" if a.dataset == "crema" else "speakers") + ".", ""]
+         "95% intervals: cluster bootstrap over " + ("actors" if a.dataset == "crema" else "dialogues") + ".", ""]
     for condition in ["standard", "cue"]:
         try:
             clips, model, human, groups, label, cfg = load(a.dataset, a.runs, a.votes, condition)
@@ -155,7 +155,7 @@ def main():
         mc = {md: matched_counts(model[md], n[md]) for md in MODES}
         mp_ = {md: mc[md] / n[md][:, None] for md in MODES}
 
-        L += [f"## Prompt: {condition} ({len(clips)} clips, {B.G} " + ("actors" if a.dataset == "crema" else "speakers") + ")", ""]
+        L += [f"## Prompt: {condition} ({len(clips)} clips, {B.G} " + ("actors" if a.dataset == "crema" else "dialogues") + ")", ""]
 
         # 1. AV gain
         L += ["### 1. Audio-visual gain", "",

@@ -49,19 +49,19 @@ def matched_entropy(pm, n, reps=100):
 def split_half(pm, counts, reps=20):
     """Per clip: mean JSD between two random halves of the raters (ceiling), mean JSD between a
     model sample of the same size and one half, and the two half-entropies (for a reliability check)."""
-    N = len(counts)
+    N, K = counts.shape
     n = counts.sum(1)
     sh_h, sh_m = np.zeros(N), np.zeros(N)
     h1_all, h2_all = np.zeros((reps, N)), np.zeros((reps, N))
     for nv in np.unique(n):
         idx = np.where(n == nv)[0]
-        votes = np.stack([np.repeat(np.arange(6), c) for c in counts[idx]])  # (G, nv)
+        votes = np.stack([np.repeat(np.arange(K), c) for c in counts[idx]])  # (G, nv)
         k = nv // 2
         for r in range(reps):
             perm = np.argsort(rng.random(votes.shape), axis=1)
             v = np.take_along_axis(votes, perm, 1)
-            h1 = np.eye(6)[v[:, :k]].sum(1) / k
-            h2 = np.eye(6)[v[:, k:2 * k]].sum(1) / k
+            h1 = np.eye(K)[v[:, :k]].sum(1) / k
+            h2 = np.eye(K)[v[:, k:2 * k]].sum(1) / k
             ms = rng.multinomial(k, pm[idx]) / k
             sh_h[idx] += jsd(h1, h2) / reps
             sh_m[idx] += jsd(ms, h2) / reps
@@ -89,21 +89,44 @@ def f(t, d=2):
 
 
 # ------------------------------------------------------------------ main
+ET_CODES = ["angry", "disgusted", "fearful", "happy", "neutral", "sad", "surprised"]
+ET_NAMES = ["Anger", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"]
+
+
 def main():
+    global EMOS, NAMES, P, EXCLUDE
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", nargs="+", type=Path, required=True)
     ap.add_argument("--votes", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--dataset", choices=["crema", "et"], default="crema")
+    ap.add_argument("--model-name", default="Qwen2.5-Omni-7B")
     a = ap.parse_args()
+    ET = a.dataset == "et"
+    if ET:  # EmotionTalk: 7 emotions, labels = final AV label, clusters = speakers, extra text-only mode
+        EMOS, NAMES, EXCLUDE = ET_CODES, ET_NAMES, {}
+        P = [f"p_{e}" for e in EMOS]
+    K = len(EMOS)
+    UNIT = "dialogues" if ET else "actors"
+    LABEL = "final AV label (annotators' aggregate)" if ET else "acted emotion"
 
     d = pd.concat([pd.read_csv(r, keep_default_na=False) for r in a.runs])
     for col in P:
         d[col] = d[col].astype(float)
     votes = pd.read_csv(a.votes)
-    clips = sorted(set(votes["clip"]) - set(EXCLUDE))
-    meta = votes.drop_duplicates("clip").set_index("clip").loc[clips]
-    actors, intended = meta["actor"].to_numpy(), meta["emotion"].map(INTENDED).to_numpy()
-    level = meta["level"].to_numpy()
+    if ET:
+        done = set(d.loc[d["item"] != "NULL", "item"])
+        clips = sorted(set(votes["clip"]) & done)
+        meta = votes[votes["mode"] == "AV"].set_index("clip").loc[clips]
+        # resample over dialogues (84 in the test split); the split has only 4 speakers, too few to resample
+        actors = np.array(["_".join(c.split("_")[:2]) for c in clips])
+        intended = meta["final"].map({c: i for i, c in enumerate(EMOS)}).to_numpy()
+        level = None
+    else:
+        clips = sorted(set(votes["clip"]) - set(EXCLUDE))
+        meta = votes.drop_duplicates("clip").set_index("clip").loc[clips]
+        actors, intended = meta["actor"].to_numpy(), meta["emotion"].map(INTENDED).to_numpy()
+        level = meta["level"].to_numpy()
     B = Boot(actors)
 
     human = {m: votes[votes["mode"] == m].set_index("clip").loc[clips, EMOS].to_numpy().astype(float) for m in MODES}
@@ -148,14 +171,18 @@ def main():
         R[name] = r
     Hh = {m: H(hum[m]) for m in MODES}
     ll_base = {m: (human[m] * np.log2(base[m])).sum(1) / nvotes[m] for m in MODES}
-    ll_loo = {m: (human[m] * np.log2(np.maximum(human[m] - 1 + 0.5, 1e-9) / (nvotes[m][:, None] - 1 + 3))).sum(1) / nvotes[m]
+    ll_loo = {m: (human[m] * np.log2(np.maximum(human[m] - 1 + 0.5, 1e-9) / (nvotes[m][:, None] - 1 + 0.5 * K))).sum(1) / nvotes[m]
               for m in MODES}
     closer_h = jsd(hum["AV"], hum["V"]) < jsd(hum["AV"], hum["A"])
 
-    L = [f"# Full-run analysis: Qwen2.5-Omni-7B vs. CREMA-D humans ({len(clips)} clips, {B.A} actors)", "",
-         "Means over clips; 95% intervals from a cluster bootstrap over actors. Entropy in bits "
-         "(max 2.585). One option order per clip (order 1). Excluded: "
-         + "; ".join(f"`{k}` ({v})" for k, v in EXCLUDE.items()) + ".", ""]
+    L = [f"# Full-run analysis: {a.model_name} vs. {'EmotionTalk (test split)' if ET else 'CREMA-D'} humans "
+         f"({len(clips)} clips, {B.A} {UNIT})", "",
+         f"Means over clips; 95% intervals from a cluster bootstrap over {UNIT}. Entropy in bits "
+         f"(max {np.log2(K):.3f}). One option order per clip (order 1). "
+         + ("Excluded: " + "; ".join(f"`{k}` ({v})" for k, v in EXCLUDE.items()) + "." if EXCLUDE else "")
+         + (f" Humans: {int(np.median(nvotes['AV']))} annotators per clip and condition. **Caveat:** the test split has only "
+            f"{len(set(meta['group'].astype(str) + '_' + meta['speaker'].astype(str)))} speakers; intervals cover clips and dialogues, "
+            "not generalisation to new speakers." if ET else ""), ""]
 
     # ---------------- 1. pre-registered rules (standard prompt)
     s = R["standard"]
@@ -197,7 +224,7 @@ def main():
         L.append(f"| {name} | " + " | ".join(f(B.ci(r[m]['ll'])) for m in MODES) + " |")
     L.append("| base rates from other clips | " + " | ".join(f(B.ci(ll_base[m])) for m in MODES) + " |")
     L.append("| one rater predicted from the others | " + " | ".join(f(B.ci(ll_loo[m])) for m in MODES) + " |")
-    L.append(f"| uniform | {-np.log2(6):.2f} | {-np.log2(6):.2f} | {-np.log2(6):.2f} |")
+    L.append(f"| uniform | {-np.log2(K):.2f} | {-np.log2(K):.2f} | {-np.log2(K):.2f} |")
 
     L += ["", "Distance above the human noise ceiling (model sample vs. half the raters, minus half vs. half; 0 = as close as another group of humans):", "",
           "| Condition | A | V | AV |", "|---|---|---|---|"]
@@ -205,7 +232,7 @@ def main():
         L.append(f"| {name} | " + " | ".join(f(B.ci(r[m]['sh_m'] - r[m]['sh_h'])) for m in MODES) + " |")
     L.append("| (ceiling itself: half vs. half JSD) | " + " | ".join(f(B.ci(R['standard'][m]['sh_h'])) for m in MODES) + " |")
 
-    L += ["", "### 2d. Accuracy (top = acted emotion) and agreement with the human majority", "",
+    L += ["", f"### 2d. Accuracy (top = {LABEL}) and agreement with the human majority", "",
           "| Condition | A | V | AV |", "|---|---|---|---|"]
     for name, r in R.items():
         L.append(f"| {name} | " + " | ".join(f"{np.mean(r[m]['top'] == intended):.2f} / {np.mean(r[m]['top'] == hum[m].argmax(1)):.2f}" for m in MODES) + " |")
@@ -231,29 +258,53 @@ def main():
 
     # ---------------- 4. exploratory breakdowns
     L += ["", "## 4. Exploratory breakdowns (standard prompt)", "",
-          "### 4a. Probability given to the **acted** emotion, by emotion", "",
-          "| Acted emotion | Mode | Model | Humans |", "|---|---|---|---|"]
-    for e in range(6):
+          f"### 4a. Probability given to the {LABEL}, by emotion", "",
+          "| Label | Mode | Model | Humans |", "|---|---|---|---|"]
+    for e in range(K):
         sel = intended == e
         for m in MODES:
             pm_e = R["standard"][m]["p"][sel, e]
             ph_e = hum[m][sel, e]
             L.append(f"| {NAMES[e]} | {m} | {pm_e.mean():.2f} | {ph_e.mean():.2f} |")
-    L += ["", "### 4b. By intensity level (sentence IEO only; other sentences are 'unspecified')", "",
-          "| Level | Clips | Mode | Model entropy (matched) | Human entropy | Model P(Neutral) | Human P(Neutral) |",
-          "|---|---|---|---|---|---|---|"]
-    for lv in ["LO", "MD", "HI", "XX"]:
+    if not ET:
+        L += ["", "### 4b. By intensity level (sentence IEO only; other sentences are 'unspecified')", "",
+              "| Level | Clips | Mode | Model entropy (matched) | Human entropy | Model P(Neutral) | Human P(Neutral) |",
+              "|---|---|---|---|---|---|---|"]
+    for lv in ([] if ET else ["LO", "MD", "HI", "XX"]):
         sel = (level == lv) & (meta["sentence"].to_numpy() == "IEO")
         for m in MODES:
             r = R["standard"][m]
             L.append(f"| {lv} | {sel.sum()} | {m} | {r['Hm'][sel].mean():.2f} | {Hh[m][sel].mean():.2f} | "
                      f"{r['p'][sel, 4].mean():.2f} | {hum[m][sel, 4].mean():.2f} |")
     L += ["", "### 4c. Average probability per emotion (all clips)", "",
-          "| Mode | Who | " + " | ".join(NAMES) + " |", "|---|---|" + "---|" * 6]
+          "| Mode | Who | " + " | ".join(NAMES) + " |", "|---|---|" + "---|" * K]
     for m in MODES:
         for who, p in [("model (standard)", R["standard"][m]["p"]), ("model (cue, calibrated)", R["cue, calibrated"][m]["p"]), ("humans", hum[m])]:
             L.append(f"| {m} | {who} | " + " | ".join(f"{v:.2f}" for v in p.mean(0)) + " |")
     L.append("")
+
+    # ---------------- 5. EmotionTalk only: the text-only condition
+    if ET:
+        hT = votes[votes["mode"] == "T"].set_index("clip").loc[clips, EMOS].to_numpy().astype(float)
+        nT = hT.sum(1).astype(int)
+        humT = hT / nT[:, None]
+        xT = d[(d["condition"] == "standard") & (d["mode"] == "T")].groupby("item")[P].mean().loc[clips].to_numpy()
+        xT = xT / xT.sum(1, keepdims=True)
+        totT = hT.sum(0); qT = totT[None, :] - hT; baseT = qT / qT.sum(1, keepdims=True)
+        L += ["## 5. Text only (transcript), standard prompt", "",
+              "| Measure | Model | Humans / reference |", "|---|---|---|",
+              f"| P(Neutral) | {f(B.ci(xT[:, 4]))} | {f(B.ci(humT[:, 4]))} |",
+              f"| Entropy (model matched to {int(np.median(nT))} votes) | {f(B.ci(matched_entropy(xT, nT)))} | {f(B.ci(H(humT)))} |",
+              f"| Log-likelihood of human votes | {f(B.ci((hT * np.log2(np.maximum(xT, FLOOR))).sum(1) / nT))} | base rates {f(B.ci((hT * np.log2(baseT)).sum(1) / nT))} |",
+              f"| Agreement with human majority | {np.mean(xT.argmax(1) == humT.argmax(1)):.2f} | — |", ""]
+        L += ["### 5b. Which single condition does the AV judgement resemble most? (share of clips, smallest JSD)", "",
+              "| Who | closest to T (words) | closest to A (voice) | closest to V (face) |", "|---|---|---|---|"]
+        for who, av, singles in [("humans", hum["AV"], [humT, hum["A"], hum["V"]]),
+                                 ("model (standard)", R["standard"]["AV"]["p"], [xT, R["standard"]["A"]["p"], R["standard"]["V"]["p"]])]:
+            dist = np.stack([jsd(av, s_) for s_ in singles], 1)
+            near = dist.argmin(1)
+            L.append(f"| {who} | " + " | ".join(f"{np.mean(near == j):.2f}" for j in range(3)) + " |")
+        L.append("")
     a.out.write_text("\n".join(L) + "\n")
     print("\n".join(L))
 
