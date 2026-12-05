@@ -15,7 +15,7 @@ echo "== system packages"
 echo "== python packages (main env: Qwen2.5-Omni, Qwen3-Omni, Nemotron)"
 python -m pip install -q --upgrade pip
 python -m pip install -q "transformers==5.26.0" "qwen-omni-utils==0.0.9" accelerate decord soundfile librosa \
-    timm einops pandas scipy requests six kaggle "huggingface_hub[hf_xet]" peft
+    timm einops pandas scipy requests six audioread kaggle "huggingface_hub[hf_xet]" peft
 python -c "import torch, transformers; print('torch', torch.__version__, '| transformers', transformers.__version__, '| GPUs', torch.cuda.device_count())"
 
 echo "== CREMA-D media (Kaggle dataset; file sizes checked against the official repository)"
