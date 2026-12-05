@@ -1,0 +1,16 @@
+{
+  "id": "hieuot60/d2-crema-d-qwen25omni-et_prep_test",
+  "title": "d2-crema-d-qwen25omni-et_prep_test",
+  "code_file": "notebook.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "machine_shape": "None",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

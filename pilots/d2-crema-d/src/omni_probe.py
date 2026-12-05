@@ -25,7 +25,16 @@ import numpy as np
 
 EMO_CODES = list("ADFHNS")  # same order as CREMA-D vote columns
 EMO_NAMES = ["Anger", "Disgust", "Fear", "Happiness", "Neutral", "Sadness"]
-LETTERS = list("ABCDEF")
+LETTERS = list("ABCDEFG")
+
+# EmotionTalk: 7 emotions (adds Surprise). Codes are the dataset's label strings.
+ET_CODES = ["angry", "disgusted", "fearful", "happy", "neutral", "sad", "surprised"]
+ET_NAMES = ["Anger", "Disgust", "Fear", "Happiness", "Neutral", "Sadness", "Surprise"]
+ET_ORDERS = [
+    [0, 1, 2, 3, 4, 5, 6],
+    [4, 6, 2, 5, 0, 3, 1],
+    [3, 5, 1, 6, 4, 0, 2],
+]
 
 # Option orders (indices into EMO_NAMES). Fixed so every run uses the same ones.
 ORDERS = [
@@ -65,6 +74,14 @@ INTRO = {
     "V": "Watch this silent video clip of a person saying a sentence.",
     "AV": "Watch and listen to this video clip of a person saying a sentence.",
     "T": "Read this sentence that a person said: \"{sentence}\"",
+}
+
+# EmotionTalk clips are utterances from a conversation (Chinese).
+INTRO_ET = {
+    "A": "Listen to this audio clip of a person speaking in a conversation.",
+    "V": "Watch this silent video clip of a person speaking in a conversation.",
+    "AV": "Watch and listen to this video clip of a person speaking in a conversation.",
+    "T": "Read this sentence that a person said in a conversation: \"{sentence}\"",
 }
 
 GITHUB_LFS = "https://media.githubusercontent.com/media/CheyneyComputerScience/CREMA-D/master"
@@ -123,13 +140,14 @@ def prepare_media(clip: str, flv: Path, mp3: Path, out_dir: Path) -> dict[str, P
     return {"A": a_wav, "V": v, "AV": av, "AV_wav": av_wav}
 
 
-def make_null_media(out_dir: Path, seconds: float = 2.5) -> dict[str, Path]:
-    """Content-free inputs (silence; plain grey video at CREMA-D's 480x360, 29.97 fps).
+def make_null_media(out_dir: Path, seconds: float = 2.5, size: str = "480x360",
+                    rate: str = "30000/1001", tag: str = "NULL") -> dict[str, Path]:
+    """Content-free inputs (silence; plain grey video; default CREMA-D's 480x360, 29.97 fps).
     The model's answers to these show its prior, used for 'contextual calibration'."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    a_wav, v, av, av_wav = (out_dir / f"NULL_{k}" for k in ("A.wav", "V.mp4", "AV.mp4", "AV.wav"))
+    a_wav, v, av, av_wav = (out_dir / f"{tag}_{k}" for k in ("A.wav", "V.mp4", "AV.mp4", "AV.wav"))
     sil = ["-f", "lavfi", "-t", str(seconds), "-i", "anullsrc=r=16000:cl=mono"]
-    grey = ["-f", "lavfi", "-t", str(seconds), "-i", "color=c=gray:s=480x360:r=30000/1001"]
+    grey = ["-f", "lavfi", "-t", str(seconds), "-i", f"color=c=gray:s={size}:r={rate}"]
     if not a_wav.exists():
         _run(["ffmpeg", "-y", *sil, str(a_wav)])
     if not v.exists():
@@ -144,30 +162,36 @@ def make_null_media(out_dir: Path, seconds: float = 2.5) -> dict[str, Path]:
 
 # ---------------------------------------------------------------- prompts
 
-def question(order: list[int], instruction: str = "") -> str:
-    opts = "\n".join(f"{LETTERS[i]}. {EMO_NAMES[e]}" for i, e in enumerate(order))
+def question(order: list[int], instruction: str = "", names: list[str] = EMO_NAMES) -> str:
+    opts = "\n".join(f"{LETTERS[i]}. {names[e]}" for i, e in enumerate(order))
     lead = f"{instruction}\n" if instruction else ""
     return f"{lead}Which emotion does the person express?\n{opts}\nAnswer with the option's letter only."
 
 
 def conversation(mode: str, media: dict[str, Path] | None, order: list[int], fps: float,
-                 instruction: str = "", sentence: str = "") -> list[dict]:
+                 instruction: str = "", sentence: str = "", names: list[str] = EMO_NAMES,
+                 intro: dict[str, str] = INTRO, max_pixels: int | None = None) -> list[dict]:
     """mode A / V / AV use media; mode T is text only and uses `sentence`."""
+    q = question(order, instruction, names)
     if mode == "T":
-        content = [{"type": "text", "text": INTRO["T"].format(sentence=sentence) + "\n" + question(order, instruction)}]
+        content = [{"type": "text", "text": intro["T"].format(sentence=sentence) + "\n" + q}]
     else:
-        item = ({"type": "audio", "audio": str(media["A"])} if mode == "A"
-                else {"type": "video", "video": str(media[mode]), "fps": fps})
-        content = [item, {"type": "text", "text": INTRO[mode] + "\n" + question(order, instruction)}]
+        if mode == "A":
+            item = {"type": "audio", "audio": str(media["A"])}
+        else:
+            item = {"type": "video", "video": str(media[mode]), "fps": fps}
+            if max_pixels:
+                item["max_pixels"] = max_pixels
+        content = [item, {"type": "text", "text": intro[mode] + "\n" + q}]
     return [
         {"role": "system", "content": [{"type": "text", "text": SYSTEM_PROMPT}]},
         {"role": "user", "content": content},
     ]
 
 
-def letter_token_ids(tokenizer) -> list[int]:
-    ids = [tokenizer.convert_tokens_to_ids(L) for L in LETTERS]
-    for L, i in zip(LETTERS, ids):
+def letter_token_ids(tokenizer, n: int = 6) -> list[int]:
+    ids = [tokenizer.convert_tokens_to_ids(L) for L in LETTERS[:n]]
+    for L, i in zip(LETTERS[:n], ids):
         assert tokenizer.decode([i]) == L, f"letter {L} is not a single token"
     return ids
 
@@ -224,10 +248,10 @@ def letter_probs(thinker, inputs, ids: list[int], use_audio_in_video: bool) -> t
     return p / p.sum(), mass
 
 
-def to_emotions(p_letters: np.ndarray, order: list[int]) -> np.ndarray:
+def to_emotions(p_letters: np.ndarray, order: list[int], n: int = 6) -> np.ndarray:
     """Map letter probabilities back to the fixed emotion order (EMO_CODES).
     Emotions not offered (e.g. Neutral in the no-Neutral control) get probability 0."""
-    p = np.zeros(6)
+    p = np.zeros(n)
     for i, e in enumerate(order):
         p[e] = p_letters[i]
     return p
