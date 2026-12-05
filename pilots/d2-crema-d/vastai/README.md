@@ -14,6 +14,12 @@ export HF_TOKEN=...            # type these in the terminal; never put them in f
 export KAGGLE_USERNAME=... KAGGLE_KEY=...
 bash setup.sh
 ```
+On Vast.ai PyTorch images, activate the image's environment first: `source /venv/main/bin/activate` (do this in every
+new terminal). New Kaggle tokens (starting `KGAT_`) go in `KAGGLE_API_TOKEN` instead of `KAGGLE_KEY`.
+
+Without a Kaggle account, get CREMA-D from its official GitLab mirror **before** `bash setup.sh` (setup then skips Kaggle):
+`apt-get install -y git-lfs && git lfs install && GIT_LFS_SKIP_SMUDGE=1 git clone https://gitlab.com/cs-cooper-lab/crema-d-mirror.git /workspace/data/crema && cd /workspace/data/crema && git lfs pull --include="VideoFlash/*,AudioMP3/*"`
+
 `setup.sh` installs ffmpeg and the Python packages (transformers 5.26.0), downloads CREMA-D (Kaggle), and prepares the
 EmotionTalk test split (1,929 clips) from Hugging Face.
 
