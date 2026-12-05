@@ -15,8 +15,12 @@ Excess discrepancy = how far the model's AV answer is from the human rule's pred
 | Excess discrepancy (weights + not integrating), bits | 0.008 (0.017 − 0.009) | 0.017 (0.018 − 0.001) | 0.132 (0.052 + 0.080) | |
 | Face / voice weight ratio: humans / model (matched) | 1.50 / 1.08 | 1.50 / 1.23 | 0.93 / 0.97 | |
 | Main failure | single-cue judgements | single-cue judgements | single-cue + combination | |
+| Training-free method (cal A + cal V → human rule) − calibrated AV, bits/vote | +0.08 [0.07, 0.10] | +0.02 [0.00, 0.03] | −0.45 [−0.56, −0.36] | |
+| Human rule on *human* A, V vs. human leave-one-out (bits/vote) | −1.42 vs −1.44 | −1.42 vs −1.44 | −1.33 vs −1.14 | |
 
 Reading so far: on CREMA-D both models combine voice and face close to the human rule *given their own single-cue
 answers*; the gap to humans comes from the single-cue judgements (too much Neutral, missing Anger / Disgust / Fear /
 Sad). Only MiniCPM-o on EmotionTalk shows a sizeable combination deviation (only 4 speakers; humans near-unanimous).
 Qwen on EmotionTalk decides whether that is the dataset or the model.
+
+Training-free method (`src/training_free.py`, 5-fold cross-fitting): on CREMA-D, combining recalibrated single-cue answers with the human rule predicts human AV votes at least as well as calibrating the model's own AV answer, and with human single-cue input the rule matches human agreement — the gap is in the single-cue judgements. On EmotionTalk the rule falls short even with human inputs, so AV judgements there are not a simple combination of A and V.
