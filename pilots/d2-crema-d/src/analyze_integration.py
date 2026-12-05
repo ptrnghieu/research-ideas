@@ -78,6 +78,34 @@ def fit_pool(pA, pV, target, w=None):
     return res.x[0], res.x[1], res
 
 
+def pool_predict(pA, pV, x):
+    """Apply a fitted pooling rule (x = optimiser output: w_A, w_V, b[1:]) to single-cue distributions."""
+    b = np.concatenate([[0.0], x[2:]])
+    z = x[0] * np.log(pA) + x[1] * np.log(pV) + b
+    z -= z.max(1, keepdims=True)
+    q = np.exp(z)
+    return q / q.sum(1, keepdims=True)
+
+
+def jsd(p, q):
+    m = (p + q) / 2
+    kl = lambda a, b: np.where(a > 0, a * np.log2(np.where(a > 0, a, 1) / np.where(b > 0, b, 1)), 0).sum(-1)
+    return (kl(p, m) + kl(q, m)) / 2
+
+
+def crossfit(groups, folds, fit_on, apply_to):
+    """5-fold cross-fitting over clusters: fit a rule on the other folds' clips, apply it to this fold's clips.
+    fit_on = (pA, pV, target) used for fitting; apply_to = (pA, pV) the rule is applied to. Returns predictions."""
+    pA_f, pV_f, t_f = fit_on
+    pA_a, pV_a = apply_to
+    pred = np.zeros_like(pA_a)
+    for k in range(folds.max() + 1):
+        test = folds[groups] == k
+        _, _, res = fit_pool(pA_f[~test], pV_f[~test], t_f[~test])
+        pred[test] = pool_predict(pA_a[test], pV_a[test], res.x)
+    return pred
+
+
 class Boot:
     def __init__(self, groups, reps):
         self.codes, uniq = pd.factorize(groups)
@@ -219,6 +247,65 @@ def main():
                 row.append(f"{wa:.2f} / {wv:.2f}")
             L.append("| " + " | ".join(row) + " |")
         L.append("")
+
+        # 5. integration discrepancy (decomposed), noise-matched and cross-fitted
+        L += ["### 5. Integration discrepancy: is the AV answer what the human rule predicts from the A and V answers?", "",
+              "Divergence (JSD, bits) between the observed AV distribution and a pooling rule applied to the same "
+              "judge's A and V distributions, averaged over clips. Rules are fitted on other " + ("actors" if a.dataset == "crema" else "dialogues")
+              + " (5-fold cross-fitting); the model uses matched-sample votes (same number as humans, 5 draws averaged), "
+              "so both sides carry the same sampling noise. Lower = closer to the rule.", "",
+              "- **human rule on humans** = how well the rule describes people themselves (the floor set by noise and by what the rule can't capture)",
+              "- **human rule on the model** = the integration discrepancy",
+              "- **model's own best rule on the model** = what is left after the best possible re-weighting", "",
+              "Decomposition of (model under human rule − humans under human rule): **wrong weights** = human rule − own rule "
+              "(on the model); **not integrating** = own rule on the model − human rule on humans.", ""]
+        gcodes, guniq = pd.factorize(groups)
+        folds = np.random.default_rng(1).permutation(len(guniq)) % 5
+        hA, hV = smooth(human["A"]), smooth(human["V"])
+        d_hh = jsd(hp["AV"], crossfit(gcodes, folds, (hA, hV, hp["AV"]), (hA, hV)))
+        d_hm, d_mm = np.zeros(len(clips)), np.zeros(len(clips))
+        draws = 5
+        for r in range(draws):
+            cA, cV, cAV = (matched_counts(model[md], n[md]) for md in MODES)
+            mA, mV, mAV = smooth(cA), smooth(cV), cAV / n["AV"][:, None]
+            d_hm += jsd(mAV, crossfit(gcodes, folds, (hA, hV, hp["AV"]), (mA, mV))) / draws
+            d_mm += jsd(mAV, crossfit(gcodes, folds, (mA, mV, mAV), (mA, mV))) / draws
+        L += ["| Quantity | JSD (bits) |", "|---|---|",
+              f"| human rule on humans (reference) | {f(B.ci_mean(d_hh), 3)} |",
+              f"| human rule on the model (**integration discrepancy**) | {f(B.ci_mean(d_hm), 3)} |",
+              f"| model's own best rule on the model | {f(B.ci_mean(d_mm), 3)} |",
+              f"| discrepancy − human reference (total excess) | {f(B.ci_mean(d_hm - d_hh), 3)} |",
+              f"| … of which **wrong weights** (human rule − own rule, on the model) | {f(B.ci_mean(d_hm - d_mm), 3)} |",
+              f"| … of which **not integrating** (own rule on model − human rule on humans) | {f(B.ci_mean(d_mm - d_hh), 3)} |", ""]
+
+        # noise-free view of the model (not comparable with humans, but shows the model's own structure)
+        eA, eV = np.clip(model["A"], 1e-4, 1), np.clip(model["V"], 1e-4, 1)
+        e_h = jsd(model["AV"], crossfit(gcodes, folds, (hA, hV, hp["AV"]), (eA, eV)))
+        e_o = jsd(model["AV"], crossfit(gcodes, folds, (eA, eV, model["AV"]), (eA, eV)))
+        L += [f"Noise-free view (model's exact probabilities): JSD to the human-rule prediction {f(B.ci_mean(e_h), 3)}; "
+              f"to its own best rule {f(B.ci_mean(e_o), 3)}.", ""]
+
+        # 6. is a missing AV gain due to the combination or to the single-cue answers?
+        def gshare(A_, V_, AV_):
+            return np.minimum(H(A_), H(V_)) - H(AV_) > 0
+        predh = crossfit(gcodes, folds, (hA, hV, hp["AV"]), (hA, hV))
+        g_h_rule = gshare(hp["A"], hp["V"], matched_counts(predh, n["AV"]) / n["AV"][:, None])
+        g_m_act, g_m_rule = np.zeros(len(clips)), np.zeros(len(clips))
+        for r in range(draws):
+            cA, cV, cAV = (matched_counts(model[md], n[md]) for md in MODES)
+            pm = crossfit(gcodes, folds, (hA, hV, hp["AV"]), (smooth(cA), smooth(cV)))
+            A_, V_ = cA / n["A"][:, None], cV / n["V"][:, None]
+            g_m_act += gshare(A_, V_, cAV / n["AV"][:, None]) / draws
+            g_m_rule += gshare(A_, V_, matched_counts(pm, n["AV"]) / n["AV"][:, None]) / draws
+        L += ["### 6. Is a missing AV gain due to the combination or to the single-cue answers?", "",
+              "AV-gain share (AV more certain than the better single cue), all with matched vote noise. If the human rule applied "
+              "to the model's *own* A and V answers also gives little gain, the missing gain comes from the single-cue answers, "
+              "not from how they are combined.", "",
+              "| | Share of clips |", "|---|---|",
+              f"| humans, actual | {f(B.ci_mean(gshare(hp['A'], hp['V'], hp['AV'])))} |",
+              f"| human rule applied to humans' A and V | {f(B.ci_mean(g_h_rule))} |",
+              f"| model, actual | {f(B.ci_mean(g_m_act))} |",
+              f"| human rule applied to the model's A and V | {f(B.ci_mean(g_m_rule))} |", ""]
 
     a.out.write_text("\n".join(L) + "\n")
     print("\n".join(L))

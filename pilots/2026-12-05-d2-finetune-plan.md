@@ -5,7 +5,7 @@
 | Date | 2026-12-05 |
 | Gap | [D2, reframed](../gaps/2026-12-04-d2-modality-conditioned-disagreement.md) · [method novelty check](../gaps/2026-12-05-d2-method-novelty-check.md) |
 | Evidence it builds on | [full analysis](d2-crema-d/results/analysis_full.md) · [cue-combination analysis](d2-crema-d/results/integration_qwen_crema.md) |
-| Status | **draft: needs your review** (decisions at the end) |
+| Status | **on hold, rationale weakened (2026-12-05).** The integration discrepancy analysis shows Qwen's missing AV gain on CREMA-D comes from its single-cue answers, not from the combination step; MiniCPM-o on EmotionTalk does combine cues with non-human weights. Redesign after MiniCPM-o/CREMA-D and Qwen/EmotionTalk. |
 
 ## 1. Goal in plain words
 The analysis found two failures in Qwen2.5-Omni on CREMA-D:
