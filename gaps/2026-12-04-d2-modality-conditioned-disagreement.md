@@ -1,13 +1,21 @@
-# Gap Scorecard: Do audio-visual MLLMs disagree like humans? Modality-conditioned distributional alignment
+# Gap Scorecard: Do omni models combine voice and face like people do? (D2, reframed 2026-12-05)
 
 | Field | Value |
 |---|---|
 | Date | 2026-12-04 |
 | Scored by | Claude (first pass, needs your review) |
 | Area | MER / MLLM / subjectivity (D2, overlaps D3) |
-| Status | scored → **refine** |
+| Status | scored → **refine** (reframed 2026-12-05 after pilot, full run and method novelty check) |
 
 ## 1. The gap in one sentence
+**Reframed (2026-12-05):** Recent work models how vision-language models combine text and image evidence
+(Bayesian / ideal-observer cue combination), but compares them with an *ideal* observer, not with people,
+and covers no voice + face, subjective task. Nobody has tested whether omni models combine voice and face
+**the way humans do on the same stimuli** (per-condition human vote distributions), nor trained them to.
+Our CREMA-D results show two separate failures: cue weighting (fixable by prompting) and the
+integration benefit (not fixable by prompting).
+
+*Original framing (2026-12-04):*
 Recent work checks whether *speech* LLMs match the spread of human emotion judgements, but
 nobody has tested whether *audio-visual* MLLMs match human judgement distributions **under
 the same modality condition** (audio-only vs. video-only vs. both). That would show whether
@@ -66,6 +74,24 @@ models are uncertain for the same reasons humans are.
 
 ## 4. Scores
 
+**Rescored 2026-12-05 for the reframed gap:**
+
+| # | Criterion | Weight | Score (1–5) | Weighted | Justification / evidence |
+|---|---|---|---|---|---|
+| 1 | Novelty | 20 | 4 | 80 | Human-referenced voice + face cue combination and integration-aware tuning not found (see the [method novelty check](2026-12-05-d2-method-novelty-check.md)); but the cue-combination lens for VLMs (Sep–Nov 2026) and distribution fine-tuning (SHALA-LLM, Video2Reaction) are close neighbours |
+| 2 | Significance | 20 | 4 | 80 | Explains *why* models' uncertainty differs from humans'; ties D2 and D3 together |
+| 3 | Technical insight | 15 | 4 | 60 | Dissociation of cue weighting vs. integration benefit, shown on 7,441 clips with human-matched noise; a method target that prompting cannot reach |
+| 4 | Evaluability | 15 | 4 | 60 | CREMA-D per-condition votes; EmotionTalk per-condition labels (5 annotators); second model running |
+| 5 | Timeliness / scoop risk | 10 | 2 | 20 | Three cue-combination papers on VLMs in three months; an audio-visual extension is an obvious next step for those groups |
+| 6 | Pilot speed | 10 | 4 | 40 | Analysis is done and reusable; the fine-tuning method needs new training runs |
+| 7 | Feasibility | 10 | 4 | 40 | LoRA on a 7B omni model is tight on Kaggle T4s (4-bit, short clips) |
+| | **Total** | **100** | | **380** | |
+
+**Final score = 3.80** (was 3.95). Higher insight, lower timeliness and feasibility. Moves to **pursue** if
+MiniCPM-o and EmotionTalk show the same two failures and a first fine-tuning run improves the integration benefit.
+
+*Original scores (2026-12-04):*
+
 | # | Criterion | Weight | Score (1–5) | Weighted | Justification / evidence |
 |---|---|---|---|---|---|
 | 1 | Gap is real (novelty) | 20 | 4 | 80 | No audio-visual, modality-matched study found. But speech-only versions exist (VoxEmo), so the step is specific, not huge |
@@ -119,3 +145,4 @@ models are uncertain for the same reasons humans are.
 - 2026-12-04: control run: the mismatch is not just a Neutral/prompt artefact. Even with a cue prompt, calibration, or no Neutral option, the model stays well above the human noise ceiling and under-hears Anger/Disgust in the voice. See [control analysis](../pilots/d2-crema-d/results/analysis_control50.md).
 - 2026-12-05: full CREMA-D run (7,441 clips, Qwen2.5-Omni-7B). Even with a cue prompt and calibration, the model predicts human votes worse than base rates, and its clip-level uncertainty barely tracks humans' (entropy correlation ≤0.36 vs. human reliability 0.45–0.61). Near-zero probability for acted Anger, Fear and Sad; uncertainty rises with intensity while humans' falls. See [full analysis](../pilots/d2-crema-d/results/analysis_full.md).
 - 2026-12-05: novelty check for the method options ([details](2026-12-05-d2-method-novelty-check.md)). The cue-combination lens for MLLMs was published for vision + text in Sep–Nov 2026 (arXiv:2610.19407, 2611.23127, 2609.07474); fine-tuning LLMs on human label distributions exists for text/speech (SHALA-LLM) and video (Video2Reaction). Still open: comparing model vs. *human* voice + face integration on the same stimuli, and integration-aware fine-tuning with per-condition targets. Score unchanged until the method is chosen.
+- 2026-12-05: reframed as "do omni models combine voice and face like people do?" and rescored 3.80. Cue-combination analysis on Qwen + CREMA-D: humans weight the face 1.5× the voice and gain certainty from two cues on 36% of clips; the model weights cues equally (fixed by the cue prompt) and gains on only 10–15% (not fixed). See [integration analysis](../pilots/d2-crema-d/results/integration_qwen_crema.md).
