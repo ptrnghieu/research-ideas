@@ -185,7 +185,7 @@ def main():
             if step % 20 == 0:
                 print(f"step {step}/{total_steps} | loss {np.mean(run_loss[-a.accum * 20:]):.4f} | "
                       f"{(time.time() - t0) / 3600:.2f} h", flush=True)
-            if step % a.eval_every == 0 or step == total_steps:
+            if step % a.eval_every == 0:
                 ev = evaluate(); ev.update(step=step, loss=float(np.mean(run_loss[-a.accum * a.eval_every:])))
                 log.append(ev); print("val:", ev, flush=True)
                 score = sum(ev[m] for m in a.versions)  # only the versions this run trains on
@@ -194,6 +194,14 @@ def main():
                     net.save_pretrained(a.out / "best_adapter")
                     print("  saved best adapter", flush=True)
                 pd.DataFrame(log).to_csv(a.out / "val_log.csv", index=False)
+    if step % a.eval_every != 0:  # final validation after the last step (the step count rarely hits a multiple)
+        ev = evaluate(); ev.update(step=step, loss=float(np.mean(run_loss[-a.accum * a.eval_every:])))
+        log.append(ev); print("val (final):", ev, flush=True)
+        score = sum(ev[m] for m in a.versions)
+        if score > best:
+            best = score
+            net.save_pretrained(a.out / "best_adapter")
+            print("  saved best adapter", flush=True)
     pd.DataFrame(log).to_csv(a.out / "val_log.csv", index=False)
     json.dump(vars(a) | {"media": str(a.media), "out": str(a.out), "total_steps": total_steps},
               open(a.out / "config.json", "w"), indent=2)
