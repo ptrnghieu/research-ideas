@@ -87,7 +87,12 @@ models are uncertain for the same reasons humans are.
 | 7 | Feasibility | 10 | 4 | 40 | LoRA on a 7B omni model is tight on Kaggle T4s (4-bit, short clips) |
 | | **Total** | **100** | | **380** | |
 
-**Final score = 3.80** (was 3.95). Higher insight, lower timeliness and feasibility. Moves to **pursue** if
+**Final score = 3.80** (was 3.95).
+
+**Rescored 2026-12-06 after the fine-tuning test: 4.20 → pursue.** Insight 4 → 5 (decomposition plus a causal test that
+met its pre-registered criterion), evaluability 4 → 5 (4 models × 2 datasets, noise-matched statistics), feasibility 4 → 5
+(runs on one 32 GB GPU in hours). Novelty 4, significance 4, timeliness 2, pilot speed 4 unchanged.
+(80 + 80 + 75 + 75 + 20 + 40 + 50 = 420.) Higher insight, lower timeliness and feasibility. Moves to **pursue** if
 MiniCPM-o and EmotionTalk show the same two failures and a first fine-tuning run improves the integration benefit.
 
 *Original scores (2026-12-04):*
@@ -151,3 +156,4 @@ MiniCPM-o and EmotionTalk show the same two failures and a first fine-tuning run
 - 2026-12-05: added the integration discrepancy measure. **Correction:** Qwen's missing AV gain on CREMA-D is not a combination failure — the human rule applied to the model's own single-cue answers gives even less gain (5% vs 9% actual; humans 36%); the deficit is in the single-cue judgements. MiniCPM-o on EmotionTalk does deviate in combination (wrong weights + some non-integration). Integration-aware fine-tuning is on hold; the evidence currently points to single-cue perception/calibration as the main failure.
 - 2026-12-05: MiniCPM-o 4.5 on CREMA-D (7,441 clips). Replicates Qwen: core mismatch (3/4 rules, worse than base rates, strong Neutral bias and blind spots), and the missing AV gain again comes from single-cue judgements, not combination (human rule on model inputs 3% vs actual 6%; excess discrepancy 0.017 bits). Cross-run summary: [summary_models_datasets.md](../pilots/d2-crema-d/results/summary_models_datasets.md).
 - 2026-12-06: Qwen2.5-Omni on EmotionTalk completes the 2×2. Single-cue failures everywhere; combination near the human rule on CREMA-D for both models; on EmotionTalk combination weights diverge in opposite directions (Qwen voice-heavy, MiniCPM-o face-heavy), and human AV votes there are not well described by pooling A and V. See [summary](../pilots/d2-crema-d/results/summary_models_datasets.md).
+- 2026-12-06: perception-only fine-tuning (Qwen2.5-Omni, CREMA-D, 19 test actors) met the pre-registered criterion: AV +1.65 bits over zero-shot, +0.37 over calibration, +0.29 over the training-free method, without AV training; ~89% of the gain of training on all versions; transfers to EmotionTalk beyond calibration. Rescored 4.20 → pursue (ICME 2027). See [round-1 analysis](../pilots/d2-crema-d/results/finetune/analysis_finetune_round1.md).

@@ -155,3 +155,6 @@ excluding 0.
 Targets (changed 2026-12-06, before any real training): raw human vote proportions, no add-0.5 smoothing. Cross-entropy is linear in the target, so ~10-vote proportions are unbiased on average; smoothing would add ~3 pseudo-votes per clip and teach the model to be less certain than people. Majority-label baseline: ties share the mass equally.
 
 Adapter selection (changed 2026-12-06, before F2 started): each run keeps the adapter with the best validation log-likelihood summed over the versions it trains on — perception-only (F1): A+V (AV never looked at); all versions (F2): A+V+AV, so the baseline is selected as fairly as the method.
+
+## Result, round 1 (2026-12-06)
+Pre-registered criterion **met** (seed 0): see `d2-crema-d/results/finetune/analysis_finetune_round1.md`. Seeds 1–2, the majority-label baseline and read-out robustness are running (`vastai/chain_round2.sh`).
