@@ -72,9 +72,12 @@ improves audio-visual judgements by 0.36 bits per vote over calibration without 
 - Read-out robustness (word, verbal): `analysis_readouts.md`. Mismatch and reversed uncertainty pattern robust;
   "near-human combination" is read-out-dependent in magnitude (word read-out: excess 0.04–0.08 bits) — phrase carefully.
 
+- "CREMA-D cues are too weak" objection: `analysis_cue_strength.md`. On clips where people nearly agree, and at high
+  acting intensity, the models' gap to people stays (1.3–2.1 bits) or widens; one sentence + footnote in §5.1 or §6.
+
 ## Still to come
 - Qwen3-Omni and Nemotron on both datasets (rented 80 GB GPU).
-- Reviewer-proofing the "CREMA-D cues are weak" objection: stratify by human agreement and by acting intensity (proposed, not run).
+
 
 ## Related work to cite (from the novelty checks; verify each before submission)
 - Cue combination in multimodal models: arXiv:2610.19407 (biased Bayesian observers), arXiv:2611.23127 (ideal observer,
