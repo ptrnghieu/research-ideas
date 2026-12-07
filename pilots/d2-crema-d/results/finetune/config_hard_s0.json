@@ -1,0 +1,22 @@
+{
+  "model_path": "Qwen/Qwen2.5-Omni-7B",
+  "media": "/workspace/data/crema",
+  "out": "/workspace/ft/hard_s0",
+  "versions": [
+    "A",
+    "V"
+  ],
+  "hard": true,
+  "epochs": 2.0,
+  "lr": 0.0001,
+  "accum": 16,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "eval_every": 150,
+  "val_clips": 300,
+  "max_train": 0,
+  "seed": 0,
+  "dtype": "bfloat16",
+  "total_steps": 1270
+}

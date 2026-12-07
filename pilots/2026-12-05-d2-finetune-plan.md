@@ -157,4 +157,7 @@ Targets (changed 2026-12-06, before any real training): raw human vote proportio
 Adapter selection (changed 2026-12-06, before F2 started): each run keeps the adapter with the best validation log-likelihood summed over the versions it trains on — perception-only (F1): A+V (AV never looked at); all versions (F2): A+V+AV, so the baseline is selected as fairly as the method.
 
 ## Result, round 1 (2026-12-06)
-Pre-registered criterion **met** (seed 0): see `d2-crema-d/results/finetune/analysis_finetune_round1.md`. Seeds 1–2, the majority-label baseline and read-out robustness are running (`vastai/chain_round2.sh`).
+Pre-registered criterion **met** (seed 0): see `d2-crema-d/results/finetune/analysis_finetune_round1.md`.
+
+## Result, round 2 (2026-12-07)
+Criterion met in **all three seeds** (AV, perception-only − calibrated zero-shot: +0.37, +0.36, +0.34; spread ≤ 0.03 bits). Perception-only reaches 64% of the all-versions AV gain beyond calibration without AV training; majority labels are worse than vote distributions; EmotionTalk transfer holds in all seeds and is at least as good as all-versions training. See `d2-crema-d/results/finetune/analysis_finetune_round2.md`. Read-out robustness: `d2-crema-d/results/analysis_readouts.md`.

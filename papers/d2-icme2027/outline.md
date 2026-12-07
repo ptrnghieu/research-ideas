@@ -10,7 +10,7 @@
 ## One-sentence claim
 Omni-modal LLMs' emotion judgements diverge from human vote distributions under voice-only, face-only and voice+face
 input; on controlled stimuli the gap comes from **single-cue perception**, not from how cues are combined, and fixing
-perception alone carries over to voice+face ⏳ — while in conversation, combination itself diverges, in model-specific
+perception alone carries over to voice+face (3 seeds; 64% of the all-versions gain beyond calibration) — while in conversation, combination itself diverges, in model-specific
 directions.
 
 ## Contributions (as they stand)
@@ -23,7 +23,7 @@ directions.
    with single cues, emotion blind spots); near-human combination given own inputs on CREMA-D; model-specific
    combination deviations on EmotionTalk.
 3. **A causal test and a light fix:** perception-only fine-tuning (voice-only and face-only clips only) improves the
-   never-trained voice+face judgement ⏳; a training-free composition (calibrated single cues + human rule) as a cheap
+   never-trained voice+face judgement (+0.36 bits/vote over calibrated zero-shot, 3 seeds; transfers to EmotionTalk); a training-free composition (calibrated single cues + human rule) as a cheap
    alternative.
 
 ## Abstract sketch (~150 words; finalise last)
@@ -34,7 +34,7 @@ show the opposite uncertainty pattern: people become more certain when the face 
 noise-matched cue-combination analysis locates the gap: on acted speech, models combine voice and face close to the
 human rule given their own single-cue judgements, so the deficit lies in single-cue perception; in conversation,
 combination weights also diverge, in model-specific directions. Fine-tuning on human votes for single-cue clips only
-improves audio-visual judgements by ⏳ bits per vote without audio-visual training. ⏳
+improves audio-visual judgements by 0.36 bits per vote over calibration without audio-visual training. ⏳
 
 ## Page budget (6 pages incl. ~0.7 page references)
 | § | Section | Pages | Content |
@@ -67,10 +67,14 @@ improves audio-visual judgements by ⏳ bits per vote without audio-visual train
 - Training-free composition: `training_free_*.md` (CREMA-D: +0.08 / +0.02 bits over calibrated AV; EmotionTalk: fails).
 - Controls (cue prompt, no-Neutral options, text-only, content-free inputs): `analysis_control50.md`.
 
-## Still to come (by ~14–18 Dec)
-- Fine-tuning test F1/F2 (+ seeds if F1 promising): `analyze_finetune.py`.
+## Done since v1
+- Fine-tuning, 3 seeds + majority labels: `finetune/analysis_finetune_round2.md`.
+- Read-out robustness (word, verbal): `analysis_readouts.md`. Mismatch and reversed uncertainty pattern robust;
+  "near-human combination" is read-out-dependent in magnitude (word read-out: excess 0.04–0.08 bits) — phrase carefully.
+
+## Still to come
 - Qwen3-Omni and Nemotron on both datasets (rented 80 GB GPU).
-- Read-out robustness on the 600-clip subset (word sampling, stated percentages).
+- Reviewer-proofing the "CREMA-D cues are weak" objection: stratify by human agreement and by acting intensity (proposed, not run).
 
 ## Related work to cite (from the novelty checks; verify each before submission)
 - Cue combination in multimodal models: arXiv:2610.19407 (biased Bayesian observers), arXiv:2611.23127 (ideal observer,
