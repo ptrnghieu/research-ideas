@@ -92,3 +92,31 @@ python run_probe.py --model qwen25 --model-path Qwen/Qwen2.5-Omni-7B --dataset e
     --media $W/data/et_media --out $W/out/zs_qwen25_et6.csv
 ```
 Send back the `out/ft_*.csv`, `out/zs_qwen25_et6.csv` files and each run's `val_log.csv` and `config.json`.
+
+## 6. Round 3: extra experiments (three machines, can run in parallel)
+All three scripts run their jobs in priority order, keep finished jobs and resume when re-run. Set up each machine as in
+§2 first (`bash setup.sh`; `HF_TOKEN` must be exported in the shell that starts the script, because some jobs download
+from Hugging Face). Start each with `nohup bash <script> > /workspace/<log> 2>&1 &` and check with `tail -n 5 /workspace/<log>`.
+
+| Machine | GPU | Script | Jobs | Rough time |
+|---|---|---|---|---|
+| A | RTX 5090 (≥ 32 GB) | `chain_round3a.sh` | shuffled-label fine-tuning control + eval; RAVDESS prep, Qwen2.5-Omni-7B and MiniCPM-o on RAVDESS; Qwen2.5-Omni-3B on CREMA-D, EmotionTalk, RAVDESS; probing features (CREMA-D) | ~15–20 h |
+| B | RTX 5090 (≥ 32 GB), disk ≥ 150 GB | `chain_round3b.sh` | EmotionTalk train+val media (~17,000 clips); perception-only and all-versions fine-tuning on EmotionTalk + eval; probing features (EmotionTalk) | ~20–25 h |
+| C | H100 / A100 / H200 (≥ 80 GB), disk ≥ 250 GB | `chain_80gb.sh` | Qwen3-Omni and Nemotron zero-shot on CREMA-D, EmotionTalk, RAVDESS; Nemotron with reasoning on (subsets); Qwen3-Omni perception-only fine-tuning + eval | ~30–40 h |
+
+Smoke tests before starting (each ~5 min; check sensible answers, `letter_mass` well above 0, `nan=False`):
+```bash
+python run_probe.py --model qwen25 --model-path Qwen/Qwen2.5-Omni-3B --dataset crema --media $W/data/crema --out $W/out/x.csv --smoke 3
+```
+On machine C also the two smoke tests in §3, plus reasoning mode (prints the answer after reasoning):
+```bash
+python run_probe.py --model nemotron --model-path nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16 --thinking --dataset crema --media $W/data/crema --out $W/out/x.csv --smoke 2
+```
+The MiniCPM-o RAVDESS job needs transformers 4.51.0; the script makes a separate environment (`/workspace/venv_mcpm`)
+for it. If that job fails, the rest of the chain still runs; send me `chain3a.log`.
+
+If the Qwen3-Omni fine-tuning (machine C, last job) runs out of GPU memory, send me the error; it can run with a
+smaller batch footprint or on an H200.
+
+**Send back** everything in `/workspace/out/` (CSV, `val_log_*`, `config_*`, `*_errors.csv`) and the two feature folders
+`/workspace/feats/qwen25_crema` and `/workspace/feats/qwen25_et` (a few hundred MB each; `tar czf feats.tgz -C /workspace feats`).

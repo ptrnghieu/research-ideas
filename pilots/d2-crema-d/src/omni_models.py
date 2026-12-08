@@ -76,9 +76,10 @@ class Nemotron:
     audio embeddings inside its generate(), so the letter read-out runs generate() for ONE token and reads the
     raw logits: the model's own input path is used unchanged."""
 
-    def __init__(self, path: str, dtype, device_map="auto", load=True):
+    def __init__(self, path: str, dtype, device_map="auto", load=True, thinking=False, think_tokens=1024):
         import transformers as tf
 
+        self.thinking, self.think_tokens, self.last_think_len = thinking, think_tokens, None
         self.processor = tf.AutoProcessor.from_pretrained(path, trust_remote_code=True)
         self.tok = self.processor.tokenizer
         self.dtype = dtype
@@ -118,7 +119,8 @@ class Nemotron:
                 items.append({"type": "audio"})
             content = items + [{"type": "text", "text": intro[mode] + "\n" + q}]
         msgs = [{"role": "user", "content": content}]
-        text = self.processor.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False, enable_thinking=False)
+        text = self.processor.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False,
+                                                  enable_thinking=self.thinking)
         kw = dict(text=text, return_tensors="pt")
         if mode in ("V", "AV"):
             arr, meta = self.frames(media[mode], fps)
@@ -148,11 +150,37 @@ class Nemotron:
         import torch
 
         ids = op.letter_token_ids(self.tok, n_options)
+        if self.thinking:
+            return self._letter_probs_thinking(x, ids)
         with torch.no_grad():
             g = self.net.generate(**self._dev(x), max_new_tokens=1, do_sample=False, output_logits=True,
                                   return_dict_in_generate=True)
         logp = torch.log_softmax(g.logits[0][0].float(), dim=-1)
         lp = logp[ids].cpu().numpy()
+        p = np.exp(lp - lp.max())
+        return p / p.sum(), float(np.exp(lp).sum())
+
+    def _letter_probs_thinking(self, x, ids):
+        """Reasoning on: greedy reasoning up to `think_tokens`, then the letter distribution at the first answer
+        position after '</think>' (blank tokens skipped), taken from the logits generate() returns."""
+        import torch
+
+        end = self.tok.convert_tokens_to_ids("</think>")
+        with torch.no_grad():
+            g = self.net.generate(**self._dev(x), max_new_tokens=self.think_tokens + 8, do_sample=False,
+                                  output_logits=True, return_dict_in_generate=True)
+        new = g.sequences[0, -len(g.logits):].tolist()
+        if end not in new:
+            self.last_think_len = -1
+            return np.full(len(ids), np.nan), float("nan")
+        j = new.index(end) + 1
+        while j < len(new) and self.tok.decode([new[j]]).strip() == "":
+            j += 1
+        if j >= len(new):
+            self.last_think_len = -1
+            return np.full(len(ids), np.nan), float("nan")
+        self.last_think_len = new.index(end)
+        lp = torch.log_softmax(g.logits[j][0].float(), dim=-1)[ids].cpu().numpy()
         p = np.exp(lp - lp.max())
         return p / p.sum(), float(np.exp(lp).sum())
 
@@ -168,9 +196,9 @@ class Nemotron:
         return outs
 
 
-def make_adapter(name: str, path: str, dtype, device_map="auto", load=True):
+def make_adapter(name: str, path: str, dtype, device_map="auto", load=True, thinking=False):
     if name in ("qwen25", "qwen3"):
         return QwenOmni(name, path, dtype, device_map, load)
     if name == "nemotron":
-        return Nemotron(path, dtype, device_map, load)
+        return Nemotron(path, dtype, device_map, load, thinking=thinking)
     raise ValueError(name)

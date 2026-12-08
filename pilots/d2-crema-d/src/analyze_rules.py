@@ -32,7 +32,7 @@ import analyze_integration as ai
 
 HERE = Path(__file__).parent
 DATA = HERE.parent / "data"
-VOTES = {"crema": DATA / "human_votes.csv", "et": DATA / "emotiontalk_votes.csv"}
+VOTES = {"crema": DATA / "human_votes.csv", "et": DATA / "emotiontalk_votes.csv", "ravdess": DATA / "ravdess_votes.csv"}
 rng = np.random.default_rng(0)
 
 
@@ -95,8 +95,8 @@ def main():
         draws = [{md: rng.multinomial(n[md], model[md]) for md in ai.MODES} for _ in range(a.draws)]
         g_h = gshare(hp["A"], hp["V"], hp["AV"])
         g_m = np.mean([gshare(d["A"] / n["A"][:, None], d["V"] / n["V"][:, None], d["AV"] / n["AV"][:, None]) for d in draws], 0)
-        L += [f"## {name}, {'CREMA-D' if ds == 'crema' else 'EmotionTalk'} ({len(clips)} clips, {B.G} "
-              f"{'actors' if ds == 'crema' else 'dialogues'})", "",
+        L += [f"## {name}, {dict(crema='CREMA-D', et='EmotionTalk', ravdess='RAVDESS')[ds]} ({len(clips)} clips, {B.G} "
+              f"{'dialogues' if ds == 'et' else 'actors'})", "",
               f"AV-gain share: humans {ai.f(B.ci_mean(g_h))}; model actual {ai.f(B.ci_mean(g_m))}.", "",
               "| Rule | Humans: JSD to rule (fit to people) | Model: JSD to rule | Excess (model − humans) | AV-gain share if the rule is applied to the model's A, V |",
               "|---|---|---|---|---|"]

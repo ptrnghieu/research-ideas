@@ -71,9 +71,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["qwen25", "qwen3", "nemotron"], required=True)
     ap.add_argument("--model-path", required=True)
-    ap.add_argument("--dataset", choices=["crema", "et"], required=True)
+    ap.add_argument("--dataset", choices=["crema", "et", "ravdess"], required=True)
     ap.add_argument("--media", type=Path, required=True,
-                    help="crema: folder containing VideoFlash/ and AudioMP3/ (any depth); et: the et_media folder")
+                    help="crema: folder containing VideoFlash/ and AudioMP3/ (any depth); et / ravdess: the prepared media folder")
     ap.add_argument("--clips", type=Path, default=None, help="CSV with a 'clip' column (default: all CREMA-D / ET test split)")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--conditions", nargs="+", default=["standard", "cue"])
@@ -84,6 +84,7 @@ def main():
     ap.add_argument("--max-hours", type=float, default=1e9)
     ap.add_argument("--smoke", type=int, default=0, help="run N items, print free-text answers, save nothing")
     ap.add_argument("--lora", type=Path, default=None, help="LoRA adapter folder from finetune.py (Qwen models)")
+    ap.add_argument("--thinking", action="store_true", help="Nemotron only: reasoning on (greedy), letter read-out after </think>")
     ap.add_argument("--drop-surprise", action="store_true",
                     help="EmotionTalk with CREMA-D's 6 emotions (no Surprise option), e.g. for fine-tuned models")
     a = ap.parse_args()
@@ -92,7 +93,16 @@ def main():
     dtype = getattr(torch, a.dtype)
     data = HERE.parent / "data"
     ET = a.dataset == "et"
-    if ET:
+    if a.dataset == "ravdess":  # 8 emotions; media prepared by ravdess_prep.py; no text-only mode (2 sentences only)
+        names, orders, codes, intro, nopt = op.RAV_NAMES, op.RAV_ORDERS, op.RAV_CODES, op.INTRO, 8
+        rv = pd.read_csv(data / "ravdess_votes.csv")
+        clips = sorted(rv["clip"].unique())
+        tr = {}
+        modes = ["A", "V", "AV"]
+        media_for = lambda c: {"A": a.media / f"{c}_A.wav", "V": a.media / f"{c}_V.mp4",
+                               "AV": a.media / f"{c}_AV.mp4", "AV_wav": a.media / f"{c}_AV.wav"}
+        null_kw = dict(seconds=3.5, size="640x360", rate="30", tag="NULLRAV")
+    elif ET:
         names, orders, codes, intro, nopt = op.ET_NAMES, op.ET_ORDERS, op.ET_CODES, op.INTRO_ET, 7
         votes = pd.read_csv(data / "emotiontalk_votes.csv")
         # default: the test split; --clips can select any EmotionTalk clips
@@ -124,7 +134,9 @@ def main():
     order_run = clips[:]
     random.Random(0).shuffle(order_run)  # fixed random order: a run that stops early is still representative
 
-    ad = om.make_adapter(a.model, a.model_path, dtype)
+    if a.thinking and a.model != "nemotron":
+        raise SystemExit("--thinking is only implemented for nemotron")
+    ad = om.make_adapter(a.model, a.model_path, dtype, thinking=a.thinking) if a.thinking else om.make_adapter(a.model, a.model_path, dtype)
     if a.lora:
         from peft import PeftModel
 
@@ -161,6 +173,8 @@ def main():
                 x, ntok = ad.build(mode, media, orders[k], instruction=instr, sentence=sentence, names=names, intro=intro)
                 p_l, mass = ad.letter_probs(x, mode, nopt)
                 pe, extra = op.to_emotions(p_l, orders[k], nopt), {"letter_mass": mass}
+                if a.thinking:
+                    extra["think_tokens"] = ad.last_think_len  # -1 = no answer within the token budget
             elif a.readout == "word":
                 x, ntok = ad.build(mode, media, orders[k], sentence=sentence, names=names, intro=intro,
                                    qtext=op.word_question(names, instr))

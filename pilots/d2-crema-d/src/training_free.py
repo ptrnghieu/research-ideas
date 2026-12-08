@@ -97,7 +97,7 @@ def evaluate(train, test, model, human, hp):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", choices=["crema", "et"], required=True)
+    ap.add_argument("--dataset", choices=["crema", "et", "ravdess"], required=True)
     ap.add_argument("--runs", nargs="+", type=Path, required=True)
     ap.add_argument("--votes", type=Path, required=True)
     ap.add_argument("--model-name", required=True)
@@ -108,7 +108,7 @@ def main():
     clips, model, human, groups, label, cfg = ai.load(a.dataset, a.runs, a.votes, a.condition)
     n = {m: human[m].sum(1).astype(int) for m in MODES}
     hp = {m: human[m] / n[m][:, None] for m in MODES}
-    unit = "actors" if a.dataset == "crema" else "dialogues"
+    unit = "dialogues" if a.dataset == "et" else "actors"
     L = [f"# Training-free method: {a.model_name}, {a.dataset}, {a.condition} prompt ({len(clips)} clips)", "",
          "Predicting **human voice + face (AV) votes** without using human AV labels of the evaluated clips. "
          "All calibrations and the human combination rule are fitted on training folds only. Higher log-likelihood "

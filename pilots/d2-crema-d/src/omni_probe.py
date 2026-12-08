@@ -25,7 +25,7 @@ import numpy as np
 
 EMO_CODES = list("ADFHNS")  # same order as CREMA-D vote columns
 EMO_NAMES = ["Anger", "Disgust", "Fear", "Happiness", "Neutral", "Sadness"]
-LETTERS = list("ABCDEFG")
+LETTERS = list("ABCDEFGH")
 
 # EmotionTalk: 7 emotions (adds Surprise). Codes are the dataset's label strings.
 ET_CODES = ["angry", "disgusted", "fearful", "happy", "neutral", "sad", "surprised"]
@@ -35,6 +35,16 @@ ET_ORDERS = [
     [4, 6, 2, 5, 0, 3, 1],
     [3, 5, 1, 6, 4, 0, 2],
 ]
+
+# RAVDESS speech: 8 emotions (adds Calm and Surprise). Codes = columns of ../data/ravdess_votes.csv.
+RAV_CODES = ["neutral", "calm", "happy", "sad", "angry", "fearful", "surprised", "disgust"]
+RAV_NAMES = ["Neutral", "Calm", "Happiness", "Sadness", "Anger", "Fear", "Surprise", "Disgust"]
+RAV_ORDERS = [
+    [0, 1, 2, 3, 4, 5, 6, 7],
+    [5, 2, 7, 0, 6, 3, 1, 4],
+    [3, 6, 4, 1, 7, 0, 5, 2],
+]
+RAV_SENTENCES = {"kids": "Kids are talking by the door.", "dogs": "Dogs are sitting by the door."}
 
 # Option orders (indices into EMO_NAMES). Fixed so every run uses the same ones.
 ORDERS = [

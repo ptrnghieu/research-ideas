@@ -1,0 +1,93 @@
+"""Prepare RAVDESS speech media for the D2 runs (CPU; run once on the rented machine, ~14 GB download).
+
+Downloads from Zenodo (record 1188976; CC BY-NC-SA 4.0): Audio_Speech_Actors_01-24.zip and
+Video_Speech_Actor_01..24.zip, one actor at a time (each zip is deleted after conversion), and writes for each
+recording (clip id = "R" + filename without the modality field, as in ../data/ravdess_votes.csv):
+  <out>/<clip>_A.wav    16 kHz mono, from the audio-only file (03-...) that audio-only raters heard
+  <out>/<clip>_V.mp4    from the video-only file (02-...) that silent-video raters saw, 640x360, H.264
+  <out>/<clip>_AV.mp4   from the audio-video file (01-...), 640x360, H.264 + AAC 16 kHz mono
+  <out>/<clip>_AV.wav   16 kHz mono sound track of the AV file
+The originals are 1280x720; 640x360 keeps GPU memory close to the CREMA-D runs.
+
+Run:  python ravdess_prep.py --out /workspace/data/ravdess_media
+"""
+
+from __future__ import annotations
+
+import argparse
+import shutil
+import subprocess
+import zipfile
+from pathlib import Path
+
+ZENODO = "https://zenodo.org/api/records/1188976/files/{}/content"
+
+
+def run(cmd):
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def download(name, dst: Path):
+    if not dst.exists():
+        run(["curl", "-sfL", "--retry", "5", "-o", str(dst) + ".part", ZENODO.format(name)])
+        Path(str(dst) + ".part").rename(dst)
+    return dst
+
+
+def clip_id(path: Path):
+    return "R" + path.stem.split("-", 1)[1]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--tmp", type=Path, default=None)
+    ap.add_argument("--actors", nargs="+", type=int, default=list(range(1, 25)), help="(testing) only these actors' videos")
+    a = ap.parse_args()
+    tmp = a.tmp or a.out.parent / "ravdess_raw"
+    a.out.mkdir(parents=True, exist_ok=True)
+    tmp.mkdir(parents=True, exist_ok=True)
+
+    z = download("Audio_Speech_Actors_01-24.zip", tmp / "audio.zip")
+    with zipfile.ZipFile(z) as zf:
+        for m in zf.namelist():
+            p = Path(m)
+            if p.suffix == ".wav" and p.name.startswith("03-01-"):
+                dst = a.out / f"{clip_id(p)}_A.wav"
+                if not dst.exists():
+                    src = tmp / p.name
+                    src.write_bytes(zf.read(m))
+                    run(["ffmpeg", "-y", "-i", str(src), "-ar", "16000", "-ac", "1", str(dst)])
+                    src.unlink()
+    z.unlink()
+    print("audio done:", len(list(a.out.glob("*_A.wav"))), flush=True)
+
+    scale = ["-vf", "scale=640:-2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
+    for actor in a.actors:
+        if len(list(a.out.glob(f"R*-{actor:02d}_AV.mp4"))) == 60 and len(list(a.out.glob(f"R*-{actor:02d}_V.mp4"))) == 60:
+            continue
+        z = download(f"Video_Speech_Actor_{actor:02d}.zip", tmp / f"video_{actor:02d}.zip")
+        with zipfile.ZipFile(z) as zf:
+            for m in zf.namelist():
+                p = Path(m)
+                if p.suffix != ".mp4" or p.name.split("-")[1] != "01":
+                    continue
+                c, src = clip_id(p), tmp / p.name
+                kind = {"01": "AV", "02": "V"}.get(p.name[:2])
+                if kind is None or (a.out / f"{c}_{kind}.mp4").exists():
+                    continue
+                src.write_bytes(zf.read(m))
+                if kind == "AV":
+                    run(["ffmpeg", "-y", "-i", str(src), *scale, "-c:a", "aac", "-ar", "16000", "-ac", "1", str(a.out / f"{c}_AV.mp4")])
+                    run(["ffmpeg", "-y", "-i", str(a.out / f"{c}_AV.mp4"), "-vn", "-ar", "16000", "-ac", "1", str(a.out / f"{c}_AV.wav")])
+                else:
+                    run(["ffmpeg", "-y", "-i", str(src), *scale, "-an", str(a.out / f"{c}_V.mp4")])
+                src.unlink()
+        z.unlink()
+        print(f"actor {actor:02d} done", flush=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+    print({k: len(list(a.out.glob(f"*_{k}"))) for k in ["A.wav", "V.mp4", "AV.mp4", "AV.wav"]}, "(expect 1440 each)")
+
+
+if __name__ == "__main__":
+    main()

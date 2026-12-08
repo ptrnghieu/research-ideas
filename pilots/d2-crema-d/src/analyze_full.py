@@ -91,6 +91,8 @@ def f(t, d=2):
 # ------------------------------------------------------------------ main
 ET_CODES = ["angry", "disgusted", "fearful", "happy", "neutral", "sad", "surprised"]
 ET_NAMES = ["Anger", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"]
+RAV_CODES = ["neutral", "calm", "happy", "sad", "angry", "fearful", "surprised", "disgust"]
+RAV_NAMES = ["Neutral", "Calm", "Happy", "Sad", "Anger", "Fear", "Surprise", "Disgust"]
 
 
 def main():
@@ -99,14 +101,18 @@ def main():
     ap.add_argument("--runs", nargs="+", type=Path, required=True)
     ap.add_argument("--votes", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--dataset", choices=["crema", "et"], default="crema")
+    ap.add_argument("--dataset", choices=["crema", "et", "ravdess"], default="crema")
     ap.add_argument("--model-name", default="Qwen2.5-Omni-7B")
     a = ap.parse_args()
-    ET = a.dataset == "et"
+    ET, RAV = a.dataset == "et", a.dataset == "ravdess"
+    if RAV:  # RAVDESS speech: 8 emotions, labels = acted emotion, clusters = actors (24), intensity normal / strong
+        EMOS, NAMES, EXCLUDE = RAV_CODES, RAV_NAMES, {}
+        P = [f"p_{e}" for e in EMOS]
     if ET:  # EmotionTalk: 7 emotions, labels = final AV label, clusters = speakers, extra text-only mode
         EMOS, NAMES, EXCLUDE = ET_CODES, ET_NAMES, {}
         P = [f"p_{e}" for e in EMOS]
     K = len(EMOS)
+    NEUT = NAMES.index("Neutral")
     UNIT = "dialogues" if ET else "actors"
     LABEL = "final AV label (annotators' aggregate)" if ET else "acted emotion"
 
@@ -125,8 +131,12 @@ def main():
     else:
         clips = sorted(set(votes["clip"]) - set(EXCLUDE))
         meta = votes.drop_duplicates("clip").set_index("clip").loc[clips]
-        actors, intended = meta["actor"].to_numpy(), meta["emotion"].map(INTENDED).to_numpy()
-        level = meta["level"].to_numpy()
+        if RAV:
+            actors, intended = meta["actor"].astype(str).to_numpy(), meta["emotion"].map({c: i for i, c in enumerate(EMOS)}).to_numpy()
+            level = meta["intensity"].to_numpy()
+        else:
+            actors, intended = meta["actor"].to_numpy(), meta["emotion"].map(INTENDED).to_numpy()
+            level = meta["level"].to_numpy()
     B = Boot(actors)
 
     human = {m: votes[votes["mode"] == m].set_index("clip").loc[clips, EMOS].to_numpy().astype(float) for m in MODES}
@@ -176,7 +186,7 @@ def main():
               for m in MODES}
     closer_h = jsd(hum["AV"], hum["V"]) < jsd(hum["AV"], hum["A"])
 
-    L = [f"# Full-run analysis: {a.model_name} vs. {'EmotionTalk (test split)' if ET else 'CREMA-D'} humans "
+    L = [f"# Full-run analysis: {a.model_name} vs. {'EmotionTalk (test split)' if ET else ('RAVDESS speech' if RAV else 'CREMA-D')} humans "
          f"({len(clips)} clips, {B.A} {UNIT})", "",
          f"Means over clips; 95% intervals from a cluster bootstrap over {UNIT}. Entropy in bits "
          f"(max {np.log2(K):.3f}). One option order per clip (order 1). "
@@ -209,8 +219,8 @@ def main():
     # ---------------- 2. main table by condition
     L += ["## 2. All conditions", "", "### 2a. Probability of Neutral", "", "| Condition | A | V | AV |", "|---|---|---|---|"]
     for name, r in R.items():
-        L.append(f"| {name} | " + " | ".join(f(B.ci(r[m]['p'][:, 4])) for m in MODES) + " |")
-    L.append("| humans | " + " | ".join(f(B.ci(hum[m][:, 4])) for m in MODES) + " |")
+        L.append(f"| {name} | " + " | ".join(f(B.ci(r[m]['p'][:, NEUT])) for m in MODES) + " |")
+    L.append("| humans | " + " | ".join(f(B.ci(hum[m][:, NEUT])) for m in MODES) + " |")
 
     L += ["", "### 2b. Spread (entropy, matched to the clip's number of raters)", "",
           "| Condition | A | V | AV | Drop A → AV | Drop, model − human |", "|---|---|---|---|---|---|"]
@@ -268,15 +278,15 @@ def main():
             ph_e = hum[m][sel, e]
             L.append(f"| {NAMES[e]} | {m} | {pm_e.mean():.2f} | {ph_e.mean():.2f} |")
     if not ET:
-        L += ["", "### 4b. By intensity level (sentence IEO only; other sentences are 'unspecified')", "",
+        L += ["", "### 4b. By intensity level" + (" (normal / strong)" if RAV else " (sentence IEO only; other sentences are 'unspecified')"), "",
               "| Level | Clips | Mode | Model entropy (matched) | Human entropy | Model P(Neutral) | Human P(Neutral) |",
               "|---|---|---|---|---|---|---|"]
-    for lv in ([] if ET else ["LO", "MD", "HI", "XX"]):
-        sel = (level == lv) & (meta["sentence"].to_numpy() == "IEO")
+    for lv in ([] if ET else (["normal", "strong"] if RAV else ["LO", "MD", "HI", "XX"])):
+        sel = (level == lv) if RAV else (level == lv) & (meta["sentence"].to_numpy() == "IEO")
         for m in MODES:
             r = R["standard"][m]
             L.append(f"| {lv} | {sel.sum()} | {m} | {r['Hm'][sel].mean():.2f} | {Hh[m][sel].mean():.2f} | "
-                     f"{r['p'][sel, 4].mean():.2f} | {hum[m][sel, 4].mean():.2f} |")
+                     f"{r['p'][sel, NEUT].mean():.2f} | {hum[m][sel, NEUT].mean():.2f} |")
     L += ["", "### 4c. Average probability per emotion (all clips)", "",
           "| Mode | Who | " + " | ".join(NAMES) + " |", "|---|---|" + "---|" * K]
     for m in MODES:

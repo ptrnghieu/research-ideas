@@ -37,6 +37,8 @@ SETS = {
                   exclude={"1064_IEO_DIS_MD"}),
     "et": dict(codes=["angry", "disgusted", "fearful", "happy", "neutral", "sad", "surprised"],
                names=["Anger", "Disgust", "Fear", "Happy", "Neutral", "Sad", "Surprise"], exclude=set()),
+    "ravdess": dict(codes=["neutral", "calm", "happy", "sad", "angry", "fearful", "surprised", "disgust"],
+                    names=["Neutral", "Calm", "Happy", "Sad", "Anger", "Fear", "Surprise", "Disgust"], exclude=set()),
 }
 MODES = ["A", "V", "AV"]
 
@@ -145,7 +147,10 @@ def load(dataset, runs, votes_path, condition):
     model = {md: x.astype(np.float64) / x.astype(np.float64).sum(1, keepdims=True) for md, x in model.items()}
     human = {md: v[v["mode"] == md].set_index("clip").loc[clips, codes].to_numpy().astype(float) for md in MODES}
     meta = v.drop_duplicates("clip").set_index("clip").loc[clips]
-    if dataset == "crema":
+    if dataset == "ravdess":
+        groups = meta["actor"].astype(str).to_numpy()
+        label = meta["emotion"].map({c: i for i, c in enumerate(codes)}).to_numpy()
+    elif dataset == "crema":
         groups = meta["actor"].astype(str).to_numpy()
         label = meta["emotion"].map(dict(zip(["ANG", "DIS", "FEA", "HAP", "NEU", "SAD"], range(6)))).to_numpy()
     else:
@@ -167,7 +172,7 @@ def main():
 
     L = [f"# Cue combination: {a.model_name} vs. humans ({a.dataset})", "",
          "Do humans and the model combine voice (A) and face (V) evidence in the same way when they get both (AV)? "
-         "95% intervals: cluster bootstrap over " + ("actors" if a.dataset == "crema" else "dialogues") + ".", ""]
+         "95% intervals: cluster bootstrap over " + ("dialogues" if a.dataset == "et" else "actors") + ".", ""]
     for condition in ["standard", "cue"]:
         try:
             clips, model, human, groups, label, cfg = load(a.dataset, a.runs, a.votes, condition)
@@ -183,7 +188,7 @@ def main():
         mc = {md: matched_counts(model[md], n[md]) for md in MODES}
         mp_ = {md: mc[md] / n[md][:, None] for md in MODES}
 
-        L += [f"## Prompt: {condition} ({len(clips)} clips, {B.G} " + ("actors" if a.dataset == "crema" else "dialogues") + ")", ""]
+        L += [f"## Prompt: {condition} ({len(clips)} clips, {B.G} " + ("dialogues" if a.dataset == "et" else "actors") + ")", ""]
 
         # 1. AV gain
         L += ["### 1. Audio-visual gain", "",
@@ -234,7 +239,7 @@ def main():
         L.append("")
 
         # 4. exploratory: weights by label
-        L += ["### 4. Exploratory: cue weights by " + ("acted emotion" if a.dataset == "crema" else "final AV label"), "",
+        L += ["### 4. Exploratory: cue weights by " + ("final AV label" if a.dataset == "et" else "acted emotion"), "",
               "| Label | Clips | Humans w_A / w_V | Model (matched) w_A / w_V |", "|---|---|---|---|"]
         for k in range(K):
             sel = label == k
@@ -251,7 +256,7 @@ def main():
         # 5. integration discrepancy (decomposed), noise-matched and cross-fitted
         L += ["### 5. Integration discrepancy: is the AV answer what the human rule predicts from the A and V answers?", "",
               "Divergence (JSD, bits) between the observed AV distribution and a pooling rule applied to the same "
-              "judge's A and V distributions, averaged over clips. Rules are fitted on other " + ("actors" if a.dataset == "crema" else "dialogues")
+              "judge's A and V distributions, averaged over clips. Rules are fitted on other " + ("dialogues" if a.dataset == "et" else "actors")
               + " (5-fold cross-fitting); the model uses matched-sample votes (same number as humans, 5 draws averaged), "
               "so both sides carry the same sampling noise. Lower = closer to the rule.", "",
               "- **human rule on humans** = how well the rule describes people themselves (the floor set by noise and by what the rule can't capture)",
