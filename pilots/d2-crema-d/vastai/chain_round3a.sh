@@ -2,7 +2,7 @@
 # Round 3, machine A (RTX 5090 or any >= 32 GB GPU; Qwen2.5-Omni family + MiniCPM-o). Priority order; stop any time,
 # finished jobs are kept, re-running resumes.
 #   A  shuffled-label control (perception-only fine-tuning, each clip trained on another clip's votes) -> eval
-#   D  RAVDESS: media prep, Qwen2.5-Omni-7B zero-shot, MiniCPM-o 4.5 zero-shot (own environment, transformers 4.51)
+#   D  RAVDESS: media prep, Qwen2.5-Omni-7B zero-shot (the older-library models run on machine D, chain_legacy.sh)
 #   F  Qwen2.5-Omni-3B zero-shot: CREMA-D (all clips), EmotionTalk test, RAVDESS
 #   C  probing features, Qwen2.5-Omni-7B, CREMA-D (all clips)
 # Usage:  nohup bash chain_round3a.sh > /workspace/chain3a.log 2>&1 &
@@ -31,9 +31,6 @@ python run_probe.py --model qwen25 --model-path $M7 --lora $W/ft/shuf_s0/best_ad
 echo "== D: RAVDESS media"
 [ -f $W/data/ravdess_media/.done ] || { python ravdess_prep.py --out $W/data/ravdess_media && touch $W/data/ravdess_media/.done; }
 python run_probe.py --model qwen25 --model-path $M7 --dataset ravdess --media $W/data/ravdess_media --out $W/out/qwen25_ravdess.csv
-echo "== D: MiniCPM-o 4.5 on RAVDESS (own environment)"
-[ -x $W/venv_mcpm/bin/python ] || { python -m venv --system-site-packages $W/venv_mcpm && $W/venv_mcpm/bin/pip install -q "transformers==4.51.0"; }
-$W/venv_mcpm/bin/python run_minicpm.py --media $W/data/ravdess_media --out $W/out/minicpm_ravdess.csv
 
 echo "== F: Qwen2.5-Omni-3B"
 python run_probe.py --model qwen25 --model-path $M3 --dataset crema --media $W/data/crema --out $W/out/qwen25_3b_crema.csv

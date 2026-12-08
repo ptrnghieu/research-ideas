@@ -12,6 +12,10 @@ first-answer-token probabilities of the option letters. Inputs follow the model'
 The chat template is applied exactly as the model's own `chat()` does: thinking switched off,
 and the speech-reply marker <|tts_bos|> added whenever audio is in the input (so the answer
 letter is the token right after it). No system prompt (the model's omni default is empty).
+
+MiniCPM-o 2.6 (version="2.6"; transformers 4.44.2) follows its own recipe instead: placeholders "(<image>./</image>)",
+omni mode as "<unit>" + frame + 1 s of audio per second, the "omni" system prompt from get_sys_prompt(mode="omni",
+language="en") for AV, the model's speech chat template whenever audio is present, and use_image_id=False.
 """
 
 from __future__ import annotations
@@ -59,7 +63,12 @@ def frames_and_audio(video: Path, wav: Path | None):
     return frames, segs
 
 
-def content_for(mode: str, media: dict | None, text: str):
+OMNI_SYS_26 = "You are a helpful assistant. You can accept video, audio and text input and output voice and text. "
+TTS_TEMPLATE_26 = ("{% for message in messages %}{{'<|im_start|>' + message['role'] + '\n' + message['content'] + '<|im_end|>' + '\n'}}"
+                   "{% endfor %}{% if add_generation_prompt %}{{ '<|im_start|>assistant\n<|spk_bos|><|spk|><|spk_eos|><|tts_bos|>' }}{% endif %}")
+
+
+def content_for(mode: str, media: dict | None, text: str, version: str = "4.5"):
     """Message content list and whether to use omni mode."""
     if mode == "T":
         return [text], False
@@ -71,14 +80,16 @@ def content_for(mode: str, media: dict | None, text: str):
     frames, segs = frames_and_audio(media["AV"], media["AV_wav"])
     items = []
     for f, s in zip(frames, segs):
-        items += [f, s]
+        items += (["<unit>", f, s] if version == "2.6" else [f, s])
     return [*items, text], True
 
 
-def make_inputs(processor, mode: str, media: dict | None, text: str, max_slice_nums: int = 1):
+def make_inputs(processor, mode: str, media: dict | None, text: str, max_slice_nums: int = 1, version: str = "4.5"):
     """Build processor inputs exactly as MiniCPMO.chat() does (single user message)."""
     from PIL import Image
 
+    if version == "2.6":
+        return _make_inputs_26(processor, mode, media, text, max_slice_nums)
     content, omni = content_for(mode, media, text)
     images, audios, audio_parts, parts = [], [], [], []
     for c in content:
@@ -94,6 +105,29 @@ def make_inputs(processor, mode: str, media: dict | None, text: str, max_slice_n
                                                      use_tts_template=use_tts, enable_thinking=False)
     inputs = processor([prompt], [images], [audios], [audio_parts], max_slice_nums=max_slice_nums,
                        use_image_id=None, stream_input=False, return_tensors="pt", max_length=8192)
+    inputs.pop("image_sizes", None)
+    return inputs, prompt
+
+
+def _make_inputs_26(processor, mode, media, text, max_slice_nums=1):
+    from PIL import Image
+
+    content, omni = content_for(mode, media, text, "2.6")
+    images, audios, audio_parts, parts = [], [], [], []
+    msg_idx = 1 if omni else 0  # omni: the system prompt (role "user", as get_sys_prompt returns it) comes first
+    for c in content:
+        if isinstance(c, Image.Image):
+            images.append(c); parts.append("(<image>./</image>)")
+        elif isinstance(c, np.ndarray):
+            audios.append(c); audio_parts.append(msg_idx); parts.append("(<audio>./</audio>)")
+        else:
+            parts.append(c)
+    msgs = ([{"role": "user", "content": OMNI_SYS_26}] if omni else []) + \
+           [{"role": "user", "content": ("" if omni else "\n").join(parts)}]
+    prompt = processor.tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True,
+                                                     chat_template=TTS_TEMPLATE_26 if audios else None)
+    inputs = processor([prompt], [images], [audios], [audio_parts], max_slice_nums=max_slice_nums, use_image_id=False,
+                       chunk_input=True, return_tensors="pt", max_length=8192)
     inputs.pop("image_sizes", None)
     return inputs, prompt
 

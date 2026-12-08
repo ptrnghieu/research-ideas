@@ -1,33 +1,23 @@
 #!/usr/bin/env bash
-# Machine C (H100 / A100 / H200, >= 80 GB): Qwen3-Omni-30B-A3B and Nemotron-3-Nano-Omni. Priority order; resumable.
-#   1-4  zero-shot, CREMA-D (all clips, standard) and EmotionTalk test (standard + cue), both models
-#   D    zero-shot RAVDESS, both models (needs the RAVDESS media: ravdess_prep.py runs first if missing)
-#   G    Nemotron with reasoning on (greedy, up to 1024 reasoning tokens): CREMA-D 200 clips, EmotionTalk 150 clips
-#   H    perception-only fine-tuning of Qwen3-Omni on CREMA-D (LoRA on text attention), evaluated on the test actors
-#        and on EmotionTalk (6 shared emotions, with its zero-shot reference)
-# Run the two smoke tests in README §3 first. Usage:  nohup bash chain_80gb.sh > /workspace/chain80.log 2>&1 &
+# Machine C (H100 / A100 / H200, >= 80 GB): Qwen3-Omni-30B-A3B. Priority order; resumable.
+#   zero-shot: CREMA-D (all clips, standard; cue on the 600-clip subset), EmotionTalk test (standard + cue), RAVDESS
+#   H  perception-only fine-tuning of Qwen3-Omni on CREMA-D (LoRA on text attention), evaluated on the test actors
+#      and on EmotionTalk (6 shared emotions, with its zero-shot reference)
+# Run the Qwen3-Omni smoke test in README section 3 first. Usage:  nohup bash chain_80gb.sh > /workspace/chain80.log 2>&1 &
 set -uo pipefail
 source /venv/main/bin/activate 2>/dev/null || true
 export W=${W:-/workspace} HF_HOME=${HF_HOME:-/workspace/hf}
 cd "$(dirname "$0")/../src"
-Q3=Qwen/Qwen3-Omni-30B-A3B-Instruct; NE=nvidia/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-BF16
+Q3=Qwen/Qwen3-Omni-30B-A3B-Instruct
 mkdir -p $W/out $W/ft
 
 python run_probe.py --model qwen3 --model-path $Q3 --dataset crema --conditions standard --media $W/data/crema --out $W/out/qwen3_crema_std.csv
-python run_probe.py --model nemotron --model-path $NE --dataset crema --conditions standard --media $W/data/crema --out $W/out/nemotron_crema_std.csv
+python run_probe.py --model qwen3 --model-path $Q3 --dataset crema --conditions cue --clips ../data/subset600.csv --media $W/data/crema --out $W/out/qwen3_crema_cue600.csv
 python run_probe.py --model qwen3 --model-path $Q3 --dataset et --media $W/data/et_media --out $W/out/qwen3_et.csv
-python run_probe.py --model nemotron --model-path $NE --dataset et --media $W/data/et_media --out $W/out/nemotron_et.csv
 
 echo "== D: RAVDESS"
 [ -f $W/data/ravdess_media/.done ] || { python ravdess_prep.py --out $W/data/ravdess_media && touch $W/data/ravdess_media/.done; }
 python run_probe.py --model qwen3 --model-path $Q3 --dataset ravdess --media $W/data/ravdess_media --out $W/out/qwen3_ravdess.csv
-python run_probe.py --model nemotron --model-path $NE --dataset ravdess --media $W/data/ravdess_media --out $W/out/nemotron_ravdess.csv
-
-echo "== G: Nemotron, reasoning on"
-python run_probe.py --model nemotron --model-path $NE --thinking --dataset crema --clips ../data/subset200.csv \
-    --conditions standard --media $W/data/crema --out $W/out/nemotron_think_crema200.csv
-python run_probe.py --model nemotron --model-path $NE --thinking --dataset et --clips ../data/et_subset150.csv \
-    --conditions standard --media $W/data/et_media --out $W/out/nemotron_think_et150.csv
 
 echo "== H: Qwen3-Omni perception-only fine-tuning"
 if ! grep -q "^done; best" $W/ft/q3_percep_s0.log 2>/dev/null; then
