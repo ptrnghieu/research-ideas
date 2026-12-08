@@ -18,8 +18,8 @@ directions.
    as the reference, a noise-matched cue-combination fit, and a decomposition of the model–human gap into
    *perception* (single-cue answers), *wrong cue weights* and *non-integration*. (Prior cue-combination work on VLMs
    compares models with an ideal observer, not with people, and covers image + text only.)
-2. **Findings on 4 models × 2 datasets** (Qwen2.5-Omni, MiniCPM-o 4.5, Qwen3-Omni ⏳, Nemotron-3-Nano-Omni ⏳;
-   CREMA-D, EmotionTalk): a consistent mismatch (wrong uncertainty pattern across conditions, worse than base rates
+2. **Findings on 5 models × 3 datasets** (Qwen2.5-Omni, MiniCPM-o 4.5, Qwen3-Omni ⏳, MiniCPM-o 2.6 ⏳, Baichuan-Omni-1.5 ⏳;
+   CREMA-D, EmotionTalk, RAVDESS ⏳; + Qwen2.5-Omni-3B as a size check): a consistent mismatch (wrong uncertainty pattern across conditions, worse than base rates
    with single cues, emotion blind spots); near-human combination given own inputs on CREMA-D; model-specific
    combination deviations on EmotionTalk.
 3. **A causal test and a light fix:** perception-only fine-tuning (voice-only and face-only clips only) improves the
@@ -28,7 +28,7 @@ directions.
 
 ## Abstract sketch (~150 words; finalise last)
 Omni-modal LLMs are increasingly used to read emotion from voice and face, but do they perceive emotion like people?
-We compare four omni models with human vote distributions collected separately for voice-only, face-only and
+We compare five omni models with human vote distributions collected separately for voice-only, face-only and
 audio-visual presentations of the same clips (CREMA-D, EmotionTalk). Models diverge from humans in every condition and
 show the opposite uncertainty pattern: people become more certain when the face is added, models do not. A
 noise-matched cue-combination analysis locates the gap: on acted speech, models combine voice and face close to the
@@ -76,7 +76,9 @@ improves audio-visual judgements by 0.36 bits per vote over calibration without 
   acting intensity, the models' gap to people stays (1.3–2.1 bits) or widens; one sentence + footnote in §5.1 or §6.
 
 ## Still to come
-- Qwen3-Omni and Nemotron on both datasets (rented 80 GB GPU).
+- Round 3 (vastai/README.md §6): Qwen3-Omni, MiniCPM-o 2.6, Baichuan-Omni-1.5 on 3 datasets; RAVDESS for all; shuffled-label
+  control; EmotionTalk fine-tuning; probing; Qwen3-Omni fine-tuning; Qwen2.5-Omni-3B. Limitation to state: all five models
+  use Qwen-family language models (four on Qwen2.5-7B); they differ mainly in audio/vision encoders.
 
 
 ## Related work to cite (from the novelty checks; verify each before submission)
@@ -89,7 +91,7 @@ improves audio-visual judgements by 0.36 bits per vote over calibration without 
 - Per-condition labels: PI-MLLM (arXiv:2610.28264), VAEmotionLLM/ArtEmoBenchmark (arXiv:2511.12077), UniC (CAS 2026).
 - Mechanisms: Represented but Ignored (arXiv:2608.19211), Liang et al. (AACL 2026), Jo et al. (Findings of EMNLP 2026).
 - Datasets and models: CREMA-D (Cao et al. 2014), EmotionTalk (arXiv:2505.23018), Qwen2.5-Omni, MiniCPM-o 4.5,
-  Qwen3-Omni, Nemotron-3-Nano-Omni technical reports.
+  Qwen3-Omni, MiniCPM-o 2.6, Baichuan-Omni-1.5 technical reports; RAVDESS (Livingstone & Russo 2018).
 
 ## Double-blind and submission checklist
 - No author names, no link to `ptrnghieu/research-ideas`; code/data links via an anonymous mirror (e.g. anonymous GitHub).
