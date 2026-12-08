@@ -1,7 +1,7 @@
 # ICME 2027 paper: outline and figure plan (draft v1, 2026-12-06)
 
 **Deadline:** 30 Dec 2026 (AoE) · **Length:** 6 pages including references · **Review:** double-blind
-**Status:** draft; numbers marked ⏳ wait for the fine-tuning test, Qwen3-Omni and Nemotron runs.
+**Status:** draft; numbers marked ⏳ wait for the round-3 runs (vastai/README.md §6).
 
 ## Working titles
 1. *Cues or Combination? Where Omni-Modal Models Diverge from Human Emotion Perception*
