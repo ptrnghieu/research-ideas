@@ -26,6 +26,7 @@ import pandas as pd
 import torch
 
 import omni_probe as op
+import stimuli as st
 
 HERE = Path(__file__).parent
 EXCLUDE = {"1064_IEO_DIS_MD"}
@@ -95,6 +96,10 @@ def main():
     ap.add_argument("--dtype", default="bfloat16")
     ap.add_argument("--max-hours", type=float, default=1e9)
     ap.add_argument("--smoke", type=int, default=0)
+    ap.add_argument("--variant", default=None, help="noise:<snr_db> | blur:<sigma> | trunc:<seconds> (stimuli.py)")
+    ap.add_argument("--pairs", type=Path, default=None, help="conflicting cues: CSV with pair, voice_clip, face_clip (CREMA-D)")
+    ap.add_argument("--modes", nargs="+", default=None)
+    ap.add_argument("--lang", choices=["en", "zh"], default="en")
     a = ap.parse_args()
 
     import transformers
@@ -131,15 +136,42 @@ def main():
     if a.clips:
         keep = set(pd.read_csv(a.clips)["clip"])
         clips = [c for c in clips if c in keep]
+    nopt = len(names)
+    if a.lang == "zh":
+        assert a.conditions == ["standard"], "--lang zh: standard prompt only"
+        names = op.ET_NAMES_ZH if a.dataset == "et" else op.EMO_NAMES_ZH
+        intro = op.INTRO_ET_ZH if a.dataset == "et" else op.INTRO_ZH
+        assert a.dataset != "ravdess", "no Chinese option names for RAVDESS"
+    pair_of = {}
+    if a.pairs:
+        pr = pd.read_csv(a.pairs)
+        pair_of = {r.pair: (r.voice_clip, r.face_clip) for r in pr.itertuples()}
+        clips = sorted(pair_of)
+        base_media = media_for
+
+        def media_for(p):
+            v, f = pair_of[p]
+            return st.dub(base_media(f), base_media(v), p, a.out.parent / f"tmp_pairs_{a.model}")
+        modes = a.modes or ["AV"]
+    elif a.modes:
+        modes = [m for m in modes if m in a.modes]
+    if a.variant:
+        raw_media = media_for
+        media_for = lambda c: st.apply_variant(raw_media(c), c, a.variant, a.out.parent / f"tmp_variants_{a.model}")
     order_run = clips[:]
     random.Random(0).shuffle(order_run)
-    nopt = len(names)
 
     path = a.model_path or PATHS[a.model]
     m = Baichuan(a.model, path, dtype, a.out.parent / "baichuan_cache") if a.model == "baichuan" else MiniCPM(a.model, path, dtype)
+    if a.lang == "zh":  # the models' own Chinese default system prompts
+        if a.model == "baichuan":
+            m.bp.SYSTEM = "你是一个AI助手。"
+        else:
+            m.mp.OMNI_SYS_26 = "你是一个AI助手。你能接受视频，音频和文本输入并输出语音和文本。"
     ids = op.letter_token_ids(m.tok, nopt)
     print("model loaded:", a.model, "| GPU memory %.1f GiB" % (torch.cuda.memory_allocated() / 2 ** 30), flush=True)
-    text_for = lambda mode, k, instr, sent: (intro["T"].format(sentence=sent) if mode == "T" else intro[mode]) + "\n" + op.question(orders[k], instr, names)
+    text_for = lambda mode, k, instr, sent: (intro["T"].format(sentence=sent) if mode == "T" else intro[mode]) + "\n" + (
+        op.question_zh(orders[k], names) if a.lang == "zh" else op.question(orders[k], instr, names))
 
     if a.smoke:
         for c in order_run[:a.smoke]:
@@ -168,7 +200,8 @@ def main():
         pe = op.to_emotions(p, orders[k], nopt)
         rows.append({"condition": cond, "item": item, "mode": mode, "order": k, "n_options": nopt, "n_tokens": n,
                      "readout": "letter", "letter_mass": mass, "nan": bool(np.isnan(pe).any()), "sec": time.time() - t,
-                     "model": a.model, "dtype": a.dtype, **{f"p_{e}": float(v) for e, v in zip(codes, pe)}})
+                     "model": a.model, "dtype": a.dtype, "variant": a.variant or ("pairs" if a.pairs else ""), "lang": a.lang,
+                     **{f"p_{e}": float(v) for e, v in zip(codes, pe)}})
 
     def save():
         a.out.parent.mkdir(parents=True, exist_ok=True)
@@ -178,7 +211,7 @@ def main():
                 a.out.with_name(a.out.stem + "_errors.csv"), index=False)
 
     null = op.make_null_media(a.out.parent / f"tmp_null_{a.model}", **null_kw)
-    for mode in [md for md in modes if md != "T"]:
+    for mode in ([] if (a.variant or a.pairs or a.lang != "en") else [md for md in modes if md != "T"]):
         for k in range(3):
             for cond in a.conditions:
                 run("null" if cond == "standard" else "null_cue", "NULL", mode, k, null)

@@ -111,6 +111,29 @@ INTRO_ET = {
 GITHUB_LFS = "https://media.githubusercontent.com/media/CheyneyComputerScience/CREMA-D/master"
 
 
+# Chinese prompts (perspective d: prompt language). Translation by Claude; to be checked by a native speaker.
+# Option letters stay A-H. Qwen keeps its required English system prompt; the other models use their own Chinese default.
+EMO_NAMES_ZH = ["愤怒", "厌恶", "恐惧", "快乐", "中性", "悲伤"]
+ET_NAMES_ZH = ["愤怒", "厌恶", "恐惧", "快乐", "中性", "悲伤", "惊讶"]
+INTRO_ZH = {
+    "A": "请听这段音频，其中一个人在说一句话。",
+    "V": "请观看这段无声视频，其中一个人在说一句话。",
+    "AV": "请观看并收听这段视频，其中一个人在说一句话。",
+    "T": "请阅读一个人说的这句话：“{sentence}”",
+}
+INTRO_ET_ZH = {
+    "A": "请听这段音频，其中一个人正在对话中说话。",
+    "V": "请观看这段无声视频，其中一个人正在对话中说话。",
+    "AV": "请观看并收听这段视频，其中一个人正在对话中说话。",
+    "T": "请阅读一个人在对话中说的这句话：“{sentence}”",
+}
+
+
+def question_zh(order: list[int], names: list[str]) -> str:
+    opts = "\n".join(f"{LETTERS[i]}. {names[e]}" for i, e in enumerate(order))
+    return f"这个人表达的是哪种情绪？\n{opts}\n只回答选项的字母。"
+
+
 # ---------------------------------------------------------------- media
 
 def _run(cmd: list[str]) -> None:

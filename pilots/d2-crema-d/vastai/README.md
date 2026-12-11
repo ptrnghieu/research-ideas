@@ -128,3 +128,18 @@ If the Qwen3-Omni fine-tuning (machine C, last job) runs out of GPU memory, send
 
 **Send back** everything in `/workspace/out/` (CSV, `val_log_*`, `config_*`, `*_errors.csv`) and the two feature folders
 `/workspace/feats/qwen25_crema` and `/workspace/feats/qwen25_et` (`tar czf feats.tgz -C /workspace feats`).
+
+## 7. Extra D2 perspectives (after each machine's main chain)
+`bash chain_perspectives.sh <model>` runs perspectives a, b, d and e (plan: `pilots/2026-12-11-d2-perspectives-plan.md`)
+for one model, writing to `/workspace/out/persp/`. Run it on the machine that has that model:
+
+| Machine | Command(s) |
+|---|---|
+| A | `nohup bash chain_perspectives.sh qwen25 > /workspace/persp_qwen25.log 2>&1 &` |
+| C | `nohup bash chain_perspectives.sh qwen3 > /workspace/persp_qwen3.log 2>&1 &` |
+| D | `nohup bash -c "bash chain_perspectives.sh minicpm26; bash chain_perspectives.sh baichuan; bash chain_perspectives.sh minicpm45" > /workspace/persp_D.log 2>&1 &` |
+
+Roughly 3–7 GPU hours per model (about 25,000 model calls). Machine D needs `ffmpeg` (setup_legacy.sh installs it).
+Perspective c (who is expressing) needs no GPU: it runs on the main results.
+**Before running d**, the Chinese prompt (`omni_probe.py`: `EMO_NAMES_ZH`, `INTRO_ZH`, `INTRO_ET_ZH`, `question_zh`) should
+be checked by a native speaker. Send back `/workspace/out/persp/`.

@@ -34,6 +34,7 @@ import torch
 
 import omni_models as om
 import omni_probe as op
+import stimuli as st
 
 HERE = Path(__file__).parent
 EXCLUDE = {"1064_IEO_DIS_MD"}  # 62-s CREMA-D clip
@@ -85,6 +86,10 @@ def main():
     ap.add_argument("--smoke", type=int, default=0, help="run N items, print free-text answers, save nothing")
     ap.add_argument("--lora", type=Path, default=None, help="LoRA adapter folder from finetune.py (Qwen models)")
     ap.add_argument("--thinking", action="store_true", help="Nemotron only: reasoning on (greedy), letter read-out after </think>")
+    ap.add_argument("--variant", default=None, help="stimulus manipulation: noise:<snr_db> | blur:<sigma> | trunc:<seconds> (stimuli.py)")
+    ap.add_argument("--pairs", type=Path, default=None, help="conflicting cues: CSV with pair, voice_clip, face_clip (CREMA-D)")
+    ap.add_argument("--modes", nargs="+", default=None, help="only these versions (default: all; with --pairs: AV)")
+    ap.add_argument("--lang", choices=["en", "zh"], default="en", help="prompt language (zh: standard prompt only)")
     ap.add_argument("--drop-surprise", action="store_true",
                     help="EmotionTalk with CREMA-D's 6 emotions (no Surprise option), e.g. for fine-tuned models")
     a = ap.parse_args()
@@ -131,6 +136,26 @@ def main():
     if a.clips:
         keep = set(pd.read_csv(a.clips)["clip"])
         clips = [c for c in clips if c in keep]
+    if a.lang == "zh":
+        assert a.readout == "letter" and a.conditions == ["standard"], "--lang zh: letter read-out, standard prompt only"
+        names = (op.ET_NAMES_ZH[:nopt] if ET else op.EMO_NAMES_ZH)
+        intro = op.INTRO_ET_ZH if ET else op.INTRO_ZH
+    pair_of = {}
+    if a.pairs:  # items are pairs: the face of one clip with the voice of another
+        pr = pd.read_csv(a.pairs)
+        pair_of = {r.pair: (r.voice_clip, r.face_clip) for r in pr.itertuples()}
+        clips = sorted(pair_of)
+        base_media = media_for
+
+        def media_for(p):
+            v, f = pair_of[p]
+            return st.dub(base_media(f), base_media(v), p, a.out.parent / "tmp_pairs")
+        modes = a.modes or ["AV"]
+    elif a.modes:
+        modes = [m for m in modes if m in a.modes]
+    if a.variant:
+        raw_media = media_for
+        media_for = lambda c: st.apply_variant(raw_media(c), c, a.variant, a.out.parent / "tmp_variants")
     order_run = clips[:]
     random.Random(0).shuffle(order_run)  # fixed random order: a run that stops early is still representative
 
@@ -151,7 +176,8 @@ def main():
                 x, n = ad.build(mode, m, orders[0], sentence=tr.get(c, ""), names=names, intro=intro,
                                 qtext=f"What emotion does the person express, and what cues tell you?")
                 ans = ad.generate(x, mode, 1, temperature=1e-5, max_new_tokens=60)[0]
-                x, n = ad.build(mode, m, orders[0], sentence=tr.get(c, ""), names=names, intro=intro)
+                x, n = ad.build(mode, m, orders[0], sentence=tr.get(c, ""), names=names, intro=intro,
+                                qtext=op.question_zh(orders[0], names) if a.lang == "zh" else None)
                 p, mass = ad.letter_probs(x, mode, nopt)
                 print(f"{c} {mode} tokens={n} letter_mass={mass:.2f} top={names[orders[0][int(p.argmax())]]} nan={np.isnan(p).any()}\n   -> {ans!r}")
         return
@@ -170,7 +196,8 @@ def main():
         t = time.time()
         try:
             if a.readout == "letter":
-                x, ntok = ad.build(mode, media, orders[k], instruction=instr, sentence=sentence, names=names, intro=intro)
+                qz = op.question_zh(orders[k], names) if a.lang == "zh" else None
+                x, ntok = ad.build(mode, media, orders[k], instruction=instr, sentence=sentence, names=names, intro=intro, qtext=qz)
                 p_l, mass = ad.letter_probs(x, mode, nopt)
                 pe, extra = op.to_emotions(p_l, orders[k], nopt), {"letter_mass": mass}
                 if a.thinking:
@@ -192,6 +219,7 @@ def main():
         except Exception as e:  # e.g. out of memory on an unusually long clip
             errors.append((cond, item, mode, k, repr(e)[:300])); torch.cuda.empty_cache(); return
         rows.append({"condition": cond, "item": item, "mode": mode, "order": k, "n_options": nopt, "n_tokens": ntok,
+                     "variant": a.variant or ("pairs" if a.pairs else ""), "lang": a.lang,
                      "readout": a.readout, "nan": bool(np.isnan(pe).any()), "sec": time.time() - t, "model": a.model,
                      **extra, **{f"p_{c}": float(v) for c, v in zip(codes, pe)}})
 
@@ -202,7 +230,7 @@ def main():
             pd.DataFrame(errors, columns=["condition", "item", "mode", "order", "error"]).to_csv(
                 a.out.with_name(a.out.stem + "_errors.csv"), index=False)
 
-    if a.readout == "letter":  # content-free inputs for calibration
+    if a.readout == "letter" and not (a.variant or a.pairs or a.lang != "en"):  # content-free inputs for calibration
         null = op.make_null_media(a.out.parent / "tmp_prep", **null_kw)
         for mode in [m for m in modes if m != "T"]:
             for k in range(3):
