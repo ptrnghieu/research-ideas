@@ -60,7 +60,9 @@ def open_hf(name: str, token: str):
     return r
 
 
-def prepare(clips: list[str], out_dir: Path, token: str, tmp: Path, log=print) -> dict[str, int]:
+def prepare(clips: list[str], out_dir: Path, token: str, tmp: Path, log=print, tars: Path | None = None) -> dict[str, int]:
+    """tars: optional folder holding Audio.tar and Multimodal.tar downloaded beforehand (e.g. with `hf download`,
+    much faster than streaming on some machines); otherwise the archives are streamed from Hugging Face."""
     out_dir.mkdir(parents=True, exist_ok=True)
     tmp.mkdir(parents=True, exist_ok=True)
     wanted = set(clips)
@@ -72,8 +74,10 @@ def prepare(clips: list[str], out_dir: Path, token: str, tmp: Path, log=print) -
             counts[archive] = 0
             continue
         t0, n = time.time(), 0
-        r = open_hf(archive, token)
-        for clip, m, f in stream_members(r.raw, todo, suffix):
+        local = tars / archive if tars is not None else None
+        r = open(local, "rb") if local is not None and local.exists() else open_hf(archive, token)
+        log(f"  reading {'local file ' + str(local) if hasattr(r, 'name') else 'stream from Hugging Face'}")
+        for clip, m, f in stream_members(r if hasattr(r, "name") else r.raw, todo, suffix):
             raw = tmp / f"{clip}{suffix}"
             raw.write_bytes(f.read())
             try:
@@ -93,3 +97,20 @@ def prepare(clips: list[str], out_dir: Path, token: str, tmp: Path, log=print) -
         counts[archive] = n
         log(f"{archive}: extracted {n} in {time.time() - t0:.0f}s")
     return counts
+
+
+if __name__ == "__main__":
+    import argparse
+    import os
+
+    import pandas as pd
+
+    ap = argparse.ArgumentParser(description="Prepare EmotionTalk media (see the module docstring)")
+    ap.add_argument("--splits", nargs="+", default=["test"])
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--tars", type=Path, default=None, help="folder with Audio.tar and Multimodal.tar (local)")
+    ap.add_argument("--tmp", type=Path, default=None)
+    a = ap.parse_args()
+    v = pd.read_csv(Path(__file__).parent.parent / "data" / "emotiontalk_votes.csv")
+    clips = sorted(v[v["split"].isin(a.splits)]["clip"].unique())
+    print(len(clips), "clips;", prepare(clips, a.out, os.environ.get("HF_TOKEN", ""), a.tmp or a.out.parent / "et_raw", tars=a.tars))
