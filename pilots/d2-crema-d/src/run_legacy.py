@@ -69,8 +69,16 @@ class Baichuan:
         import baichuan_probe as bp
 
         self.bp = bp
-        self.model = AutoModelForCausalLM.from_pretrained(path, trust_remote_code=True, torch_dtype=dtype).cuda().eval()
-        self.tok = AutoTokenizer.from_pretrained(path, trust_remote_code=True)
+        # The model's code imports helper files that ship inside the model folder (vector_quantize.py,
+        # generation_utils.py, ...) as if they were installed packages: put that folder on the import path.
+        import sys
+
+        from huggingface_hub import snapshot_download
+
+        local = path if Path(path).is_dir() else snapshot_download(path)
+        sys.path.insert(0, local)
+        self.model = AutoModelForCausalLM.from_pretrained(local, trust_remote_code=True, torch_dtype=dtype).cuda().eval()
+        self.tok = AutoTokenizer.from_pretrained(local, trust_remote_code=True)
         self.model.training = False
         cache.mkdir(parents=True, exist_ok=True)
         self.model.bind_processor(self.tok, training=False, relative_path=str(cache))

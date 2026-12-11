@@ -29,11 +29,15 @@ if ! $W/venv_baichuan/bin/python -c "import deepspeed" 2>/dev/null; then  # buil
   VIRTUAL_ENV=$W/venv_baichuan uv pip install -q setuptools psutil py-cpuinfo pydantic hjson
   VIRTUAL_ENV=$W/venv_baichuan uv pip install -q --no-build-isolation "deepspeed==0.14.4"
 fi
-if ! $W/venv_baichuan/bin/python -c "import flash_attn" 2>/dev/null; then
-  echo "== flash-attn 2.6.3 for Baichuan (prebuilt wheel for torch 2.4 / CUDA 12 / Python 3.10)"
-  VIRTUAL_ENV=$W/venv_baichuan uv pip install -q \
-    "https://github.com/Dao-AILab/flash-attention/releases/download/v2.6.3/flash_attn-2.6.3+cu123torch2.4cxx11abiFALSE-cp310-cp310-linux_x86_64.whl"
-fi
+# flash-attn: Baichuan's encoders call it directly; MiniCPM-o's remote code is refused by transformers' import check
+# without it (it is only used optionally there; the probes run with sdpa attention)
+for e in venv_baichuan venv_minicpm26 venv_minicpm45; do
+  if ! $W/$e/bin/python -c "import flash_attn" 2>/dev/null; then
+    echo "== flash-attn 2.6.3 for $e (prebuilt wheel for torch 2.4 / CUDA 12 / Python 3.10)"
+    VIRTUAL_ENV=$W/$e uv pip install -q \
+      "https://github.com/Dao-AILab/flash-attention/releases/download/v2.6.3/flash_attn-2.6.3+cu123torch2.4cxx11abiFALSE-cp310-cp310-linux_x86_64.whl"
+  fi
+done
 for e in venv_minicpm45 venv_minicpm26 venv_baichuan; do
   $W/$e/bin/python -c "import torch, transformers; print('$e', 'torch', torch.__version__, '| transformers', transformers.__version__, '| CUDA', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"
 done

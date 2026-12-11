@@ -12,7 +12,7 @@ export W=${W:-/workspace} HF_HOME=${HF_HOME:-/workspace/hf}
 cd "$(dirname "$0")/../src"
 mkdir -p $W/out
 
-if [ ! -f $W/data/ravdess_media/.done ]; then
+if [ ! -f $W/data/ravdess_media/.done ] && ! pgrep -f ravdess_prep.py >/dev/null; then
   echo "== RAVDESS media: preparing in the background (log: $W/ravdess_prep.log)"
   (python3 ravdess_prep.py --out $W/data/ravdess_media > $W/ravdess_prep.log 2>&1 && touch $W/data/ravdess_media/.done) &
 fi
