@@ -3,7 +3,7 @@
 #   zero-shot: CREMA-D (all clips, standard; cue on the 600-clip subset), EmotionTalk test (standard + cue), RAVDESS
 #   H  perception-only fine-tuning of Qwen3-Omni on CREMA-D (LoRA on text attention), evaluated on the test actors
 #      and on EmotionTalk (6 shared emotions, with its zero-shot reference)
-# Run the Qwen3-Omni smoke test in README section 3 first. Usage:  nohup bash chain_80gb.sh > /workspace/chain80.log 2>&1 &
+# Run the Qwen3-Omni smoke test in README section 3 first. FT=0 skips the fine-tuning (H): FT=0 bash chain_80gb.sh Usage:  nohup bash chain_80gb.sh > /workspace/chain80.log 2>&1 &
 set -uo pipefail
 source /venv/main/bin/activate 2>/dev/null || true
 export W=${W:-/workspace} HF_HOME=${HF_HOME:-/workspace/hf}
@@ -19,6 +19,7 @@ echo "== D: RAVDESS"
 [ -f $W/data/ravdess_media/.done ] || { python ravdess_prep.py --out $W/data/ravdess_media && touch $W/data/ravdess_media/.done; }
 python run_probe.py --model qwen3 --model-path $Q3 --dataset ravdess --media $W/data/ravdess_media --out $W/out/qwen3_ravdess.csv
 
+if [ "${FT:-1}" != 1 ]; then echo "== FT=0: skipping the Qwen3-Omni fine-tuning"; ls -la $W/out; exit 0; fi
 echo "== H: Qwen3-Omni perception-only fine-tuning"
 if ! grep -q "^done; best" $W/ft/q3_percep_s0.log 2>/dev/null; then
   python finetune.py --family qwen3 --model-path $Q3 --media $W/data/crema --out $W/ft/q3_percep_s0 --versions A V --seed 0 \
