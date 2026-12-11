@@ -10,6 +10,7 @@ One scorecard per candidate research gap.
 
 | Score | Decision | Gap | Direction |
 |---|---|---|---|
+| 3.45 | Refine (data check first) | [Do omni models recognise emotion consistently across expresser cultures?](2026-12-11-c1-cross-cultural-expression.md) | C1 (new, 2026-12-11) |
 | 4.20 (was 3.80) | **Pursue** (ICME 2027) | [Do omni models combine voice and face like people do?](2026-12-04-d2-modality-conditioned-disagreement.md) | D2 (+D3), reframed 2026-12-05 |
 | 3.60 | Refine / merge | [Why studies disagree on modality reliance](2026-12-04-d3-modality-reliance-contradictions.md) | D3 |
 | 3.40 (was 3.75) | Refine / merge | ["Encoded but ignored": where omni models lose nonverbal emotion](2026-12-04-d5-encoded-but-ignored.md) | D5 (+D3) |
