@@ -76,7 +76,10 @@ Not yet searched: ACL Anthology, ICASSP/Interspeech 2025–26 proceedings, ACII 
 no race effect on the model-human gap; models closer to people for Hispanic actors and further for older actors'
 faces (exploratory). Within one culture, expresser ethnicity is not where models fail.
 
-## 6. What decides the go / no-go: a data check
+## 6. Data check: done 2026-12-11 → see [2026-12-11-c1-data-check.md](2026-12-11-c1-data-check.md)
+Result: no accessible AV dataset with several expresser cultures and raters from each; recommended path O1 (existing per-modality data) + O2 (access requests), then decide on O3 (cross-rating study).
+
+### Original candidate list
 For each candidate: access terms, modalities, label type, whether each culture's own raters judged the clips, and
 whether voice-only / face-only ratings exist.
 1. **Hume vocal bursts (5 countries) and facial expressions (6 countries):** large, raters in each country; check licence.
