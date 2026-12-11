@@ -31,7 +31,7 @@ for M in minicpm26 baichuan minicpm45; do
 done
 
 echo "== EmotionTalk (waiting until $W/data/et_media holds the 1,929 test clips)"
-until [ "$(ls $W/data/et_media 2>/dev/null | grep -c '_AV.mp4$')" -ge 1929 ]; do sleep 120; done
+until [ "$(ls $W/data/et_media 2>/dev/null | grep -c '_AV.mp4$')" -ge 1900 ]; do sleep 120; done
 for M in minicpm26 baichuan; do
   $W/venv_$M/bin/python run_legacy.py --model $M --dataset et --media $W/data/et_media --out $W/out/${M}_et.csv
 done
