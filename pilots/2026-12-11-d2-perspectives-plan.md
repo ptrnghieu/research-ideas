@@ -18,3 +18,20 @@ hours per model for a + d + e, ~1 h for b.
 `--variant` options, so every model gets identical stimuli; one analysis script per perspective.
 
 **Chinese prompt (d):** I will write the translation; it should be checked by a native speaker before the runs.
+
+## Status (2026-12-11): implemented and tested, ready to run
+- Stimuli: `d2-crema-d/src/stimuli.py` (noise at a set SNR, seeded; Gaussian blur; truncation; dubbing). Tested on real
+  CREMA-D clips: SNR hits the target (e.g. 9.98 dB for 10 dB; measured over the whole recording, so the SNR during
+  speech is somewhat higher), durations as intended.
+- Pairs: `d2-crema-d/data/conflict_pairs.csv`: 1,020 conflict pairs (34 per ordered emotion combination, all 91 actors;
+  unspecified-intensity sentences) + 200 dubbing-control pairs (same actor and emotion, sentence IEO, different intensity
+  takes), so the effect of mismatched lip movements can be separated from the emotion conflict.
+- Runners: `--variant`, `--pairs`, `--modes`, `--lang zh` in `run_probe.py` and `run_legacy.py`; tested end to end with a
+  tiny model. Very short clips: video readers repeat frames up to their minimum frame count (content is still only the
+  first t seconds).
+- Chinese prompt: `omni_probe.py` (`EMO_NAMES_ZH`, `ET_NAMES_ZH`, `INTRO_ZH`, `INTRO_ET_ZH`, `question_zh`). Qwen keeps its
+  required English system prompt; MiniCPM-o 2.6 and Baichuan use their own Chinese defaults. **Needs a native speaker's check.**
+- Jobs: `d2-crema-d/vastai/chain_perspectives.sh <model>`, README §7.
+- Analysis: `d2-crema-d/src/analyze_perspectives.py`; checked on synthetic data from an ideal combiner (recovers the
+  built-in behaviour: reliance shifts to the clean cue, weights stay at 1; conflict JSD to the rule on own cues ≈ natural
+  clips). Perspective c: `analyze_expresser.py` (all models once their main runs are in).
