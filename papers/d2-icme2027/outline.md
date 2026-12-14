@@ -4,9 +4,8 @@
 **Type:** diagnostic paper with a causal test (not a method paper). Fixing perception is the follow-up paper.
 **Status:** numbers marked ⏳ wait for the round-3 runs (vastai/README.md §6).
 
-## Working titles
-1. *It's the Cues, Not the Combination: Diagnosing Omni-Modal Models against Human Per-Condition Emotion Judgements*
-2. *Perception, Not Integration: Where Omni-Modal Models Diverge from Human Emotion Judgements*
+## Title
+**Through Human Eyes and Ears: Diagnosing Audio-Visual Emotion Perception in Omni-Modal Models** (chosen 2026-12-14)
 
 ## Research question
 When omni-modal models judge emotion from voice and face, where do they part from people: in reading each cue, or in
