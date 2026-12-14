@@ -1,5 +1,7 @@
 # Running the D2 jobs on a rented GPU (Vast.ai, plain scripts over SSH)
 
+**Current plan (2026-12-14): see [`../../2026-12-14-minimal-gpu-plan.md`](../../2026-12-14-minimal-gpu-plan.md)** — two machines (X, Y), speed test first, smoke-gated start scripts. Sections below are the older, fuller plans.
+
 ## 1. Rent a machine
 - **GPU:** 1× **H100 80 GB** (or H200 / A100 80 GB). Qwen3-Omni-30B-A3B (thinker ≈ 31B parameters in bf16) and
   Nemotron-3-Nano-Omni (62 GB in bf16) both need ~65–75 GB of GPU memory. For two models in parallel, rent two machines.
