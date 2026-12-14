@@ -20,3 +20,16 @@ start_et () {
     bash "$VA/prep_et.sh" > $W/et_prep.log 2>&1 &
   fi
 }
+
+# Containers often get only a share of the host's cores (nproc shows all of them). Without a limit, PyTorch and the
+# media decoders start one thread per host core and slow each other down. Use the container's real CPU quota.
+set_threads () {
+  local q=0
+  if [ -r /sys/fs/cgroup/cpu.max ]; then
+    q=$(awk '{ if ($1 == "max") print 0; else print int($1 / $2) }' /sys/fs/cgroup/cpu.max)
+  fi
+  [ "$q" -gt 0 ] 2>/dev/null || q=$(nproc)
+  export OMP_NUM_THREADS=$q MKL_NUM_THREADS=$q OPENBLAS_NUM_THREADS=$q NUMEXPR_NUM_THREADS=$q
+  echo "== CPU threads limited to $q (container CPU quota)"
+}
+set_threads
