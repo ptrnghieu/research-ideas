@@ -9,6 +9,8 @@
 # Unmanipulated references come from the main runs. Resumable.
 set -uo pipefail
 MODEL=${1:?usage: bash chain_perspectives.sh <qwen25|qwen3|minicpm45|minicpm26|baichuan>}
+PARTS=${PARTS:-a b d e}   # e.g. PARTS="a b" runs only cue reliability and conflicting cues
+has () { [[ " $PARTS " == *" $1 "* ]]; }
 source /venv/main/bin/activate 2>/dev/null || true
 export W=${W:-/workspace} HF_HOME=${HF_HOME:-/workspace/hf}
 cd "$(dirname "$0")/../src"
@@ -22,14 +24,22 @@ esac
 SUB=(--dataset crema --clips ../data/subset600.csv --conditions standard --media $W/data/crema)
 O=$W/out/persp/$MODEL
 
-echo "== a: cue reliability"
-for s in 20 10 5 0; do "${RUN[@]}" "${SUB[@]}" --variant noise:$s --modes A AV --out ${O}_noise$s.csv; done
-for b in 2 4 8; do "${RUN[@]}" "${SUB[@]}" --variant blur:$b --modes V AV --out ${O}_blur$b.csv; done
-echo "== b: conflicting cues"
-"${RUN[@]}" --dataset crema --pairs ../data/conflict_pairs.csv --conditions standard --media $W/data/crema --out ${O}_pairs.csv
-echo "== d: Chinese prompt"
-"${RUN[@]}" "${SUB[@]}" --lang zh --out ${O}_zh_crema600.csv
-"${RUN[@]}" --dataset et --conditions standard --lang zh --media $W/data/et_media --out ${O}_zh_et.csv
-echo "== e: less evidence"
-for t in 0.5 1.0 1.5; do "${RUN[@]}" "${SUB[@]}" --variant trunc:$t --out ${O}_trunc$t.csv; done
+if has a; then
+  echo "== a: cue reliability"
+  for s in 20 10 5 0; do "${RUN[@]}" "${SUB[@]}" --variant noise:$s --modes A AV --out ${O}_noise$s.csv; done
+  for b in 2 4 8; do "${RUN[@]}" "${SUB[@]}" --variant blur:$b --modes V AV --out ${O}_blur$b.csv; done
+fi
+if has b; then
+  echo "== b: conflicting cues"
+  "${RUN[@]}" --dataset crema --pairs ../data/conflict_pairs.csv --conditions standard --media $W/data/crema --out ${O}_pairs.csv
+fi
+if has d; then
+  echo "== d: Chinese prompt"
+  "${RUN[@]}" "${SUB[@]}" --lang zh --out ${O}_zh_crema600.csv
+  [ -f $W/data/et_media/.done ] && "${RUN[@]}" --dataset et --conditions standard --lang zh --media $W/data/et_media --out ${O}_zh_et.csv
+fi
+if has e; then
+  echo "== e: less evidence"
+  for t in 0.5 1.0 1.5; do "${RUN[@]}" "${SUB[@]}" --variant trunc:$t --out ${O}_trunc$t.csv; done
+fi
 echo "== perspectives done for $MODEL"; ls -la $W/out/persp

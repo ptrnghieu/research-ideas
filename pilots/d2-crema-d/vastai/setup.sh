@@ -26,17 +26,5 @@ if [ ! -d "$WORK/data/crema" ]; then
 fi
 find "$WORK/data/crema" -name "1001_DFA_ANG_XX.flv" -o -name "1001_DFA_ANG_XX.mp3"
 
-echo "== EmotionTalk test split (streams ~36 GB from Hugging Face, keeps ~1 GB)"
-if [ ! -d "$WORK/data/et_media" ]; then
-  cd ../src && python - <<'PY'
-import os, pandas as pd, et_prep
-from pathlib import Path
-v = pd.read_csv("../data/emotiontalk_votes.csv")
-clips = sorted(v[v["split"] == "test"]["clip"].unique())
-w = Path(os.environ.get("WORK", "/workspace"))
-print(et_prep.prepare(clips, w / "data/et_media", os.environ["HF_TOKEN"], w / "data/et_raw"))
-PY
-  cd - >/dev/null
-fi
-ls "$WORK/data/et_media" | wc -l
+echo "== EmotionTalk: not prepared here (run in the background by the job scripts: prep_et.sh)"
 echo "== done"

@@ -21,7 +21,7 @@ mk () {  # $1 = env name, rest = extra packages
   uv venv -q -p 3.10 $env
   VIRTUAL_ENV=$env uv pip install -q "${TORCH[@]}" "${COMMON[@]}" "$@"
 }
-mk venv_minicpm45 "transformers==4.51.0" "vector-quantize-pytorch==1.18.5" "vocos==0.1.0"
+mk venv_minicpm45 "transformers==4.51.0" "vector-quantize-pytorch==1.18.5" "vocos==0.1.0" "minicpmo-utils==1.0.7" "setuptools<70"
 mk venv_minicpm26 "transformers==4.44.2" "vector-quantize-pytorch==1.18.5" "vocos==0.1.0"
 mk venv_baichuan "transformers==4.45.0" diffusers einops omegaconf easydict fire ujson av imagesize \
     cairosvg opencv-python-headless packaging ninja wheel
@@ -38,6 +38,10 @@ for e in venv_baichuan venv_minicpm26 venv_minicpm45; do
       "https://github.com/Dao-AILab/flash-attention/releases/download/v2.6.3/flash_attn-2.6.3+cu123torch2.4cxx11abiFALSE-cp310-cp310-linux_x86_64.whl"
   fi
 done
+# MiniCPM-o 4.5's model code imports the `minicpmo` package (transformers refuses to load it otherwise);
+# minicpmo-utils pins librosa 0.9.0, which needs pkg_resources (setuptools)
+$W/venv_minicpm45/bin/python -c "import minicpmo, librosa" 2>/dev/null || \
+  VIRTUAL_ENV=$W/venv_minicpm45 uv pip install -q "minicpmo-utils==1.0.7" "setuptools<70"
 for e in venv_minicpm45 venv_minicpm26 venv_baichuan; do
   $W/$e/bin/python -c "import torch, transformers; print('$e', 'torch', torch.__version__, '| transformers', transformers.__version__, '| CUDA', torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else '')"
 done
