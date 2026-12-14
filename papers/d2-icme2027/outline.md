@@ -1,40 +1,60 @@
-# ICME 2027 paper: outline and figure plan (draft v1, 2026-12-06)
+# ICME 2027 paper: outline and figure plan (draft v2, 2026-12-14: "perception first" framing)
 
 **Deadline:** 30 Dec 2026 (AoE) · **Length:** 6 pages including references · **Review:** double-blind
-**Status:** draft; numbers marked ⏳ wait for the round-3 runs (vastai/README.md §6).
+**Type:** diagnostic paper with a causal test (not a method paper). Fixing perception is the follow-up paper.
+**Status:** numbers marked ⏳ wait for the round-3 runs (vastai/README.md §6).
 
 ## Working titles
-1. *Cues or Combination? Where Omni-Modal Models Diverge from Human Emotion Perception*
-2. *Seeing and Hearing Emotion Like People? Diagnosing Perception versus Integration in Omni-Modal LLMs*
+1. *It's the Cues, Not the Combination: Diagnosing Omni-Modal Models against Human Per-Condition Emotion Judgements*
+2. *Perception, Not Integration: Where Omni-Modal Models Diverge from Human Emotion Judgements*
+
+## Research question
+When omni-modal models judge emotion from voice and face, where do they part from people: in reading each cue, or in
+combining them? Reference: human votes collected separately for voice-only, face-only and voice+face versions of the
+same clips.
 
 ## One-sentence claim
-Omni-modal LLMs' emotion judgements diverge from human vote distributions under voice-only, face-only and voice+face
-input; on controlled stimuli the gap comes from **single-cue perception**, not from how cues are combined, and fixing
-perception alone carries over to voice+face (3 seeds; 64% of the all-versions gain beyond calibration) — while in conversation, combination itself diverges, in model-specific
-directions.
+Omni-modal models' emotion judgements diverge from human vote distributions mainly because they **misread the single
+cues**: given their own voice-only and face-only readings, they combine the two close to the human rule, and training
+on single-cue clips alone improves their never-trained voice+face judgements.
 
-## Contributions (as they stand)
-1. **A human-referenced diagnostic** for audio-visual emotion in omni models: per-condition human vote distributions
-   as the reference, a noise-matched cue-combination fit, and a decomposition of the model–human gap into
-   *perception* (single-cue answers), *wrong cue weights* and *non-integration*. (Prior cue-combination work on VLMs
-   compares models with an ideal observer, not with people, and covers image + text only.)
-2. **Findings on 5 models × 3 datasets** (Qwen2.5-Omni, MiniCPM-o 4.5, Qwen3-Omni ⏳, MiniCPM-o 2.6 ⏳, Baichuan-Omni-1.5 ⏳;
-   CREMA-D, EmotionTalk, RAVDESS ⏳; + Qwen2.5-Omni-3B as a size check): a consistent mismatch (wrong uncertainty pattern across conditions, worse than base rates
-   with single cues, emotion blind spots); near-human combination given own inputs on CREMA-D; model-specific
-   combination deviations on EmotionTalk.
-3. **A causal test and a light fix:** perception-only fine-tuning (voice-only and face-only clips only) improves the
-   never-trained voice+face judgement (+0.36 bits/vote over calibrated zero-shot, 3 seeds; transfers to EmotionTalk); a training-free composition (calibrated single cues + human rule) as a cheap
-   alternative.
+## Contributions
+1. **A human-referenced diagnostic** for audio-visual emotion: per-condition human vote distributions as the reference,
+   noise ceilings, a noise-matched cue-combination fit, and a decomposition of the model-human gap into *perception*
+   (single-cue answers), *wrong cue weights* and *non-integration*. (Prior cue-combination work on VLMs compares models
+   with an ideal observer, not with people, and covers image + text only.)
+2. **Findings across models and datasets** (Qwen2.5-Omni, MiniCPM-o 4.5 ✅; Qwen3-Omni, MiniCPM-o 2.6, Baichuan-Omni-1.5 ⏳;
+   CREMA-D, EmotionTalk ✅, RAVDESS ⏳):
+   - perception fails everywhere: worse than base rates with single cues, emotion blind spots, the reversed uncertainty
+     pattern (people become more certain when the face is added, models do not);
+   - combination given the model's own cues is near-human (excess 0.008-0.02 bits vs a human floor of ~0.13), robust to
+     the combination rule, and the missing voice+face gain is inherited from the single cues under every rule;
+   - the gap is not explained by weak cues: it persists on clips where people agree and at strong acting intensity.
+   - ⏳ direct tests of combination: conflicting cues and degraded cues (does combination stay near-human?).
+3. **A causal test:** perception-only fine-tuning (voice-only and face-only clips; language-model layers only, encoders
+   frozen) improves the never-trained voice+face judgement (+0.36 bits/vote over calibrated zero-shot, 3 seeds,
+   pre-registered; transfers to EmotionTalk); ⏳ shuffled-label control. Breakdown of the perception gap: a large part
+   is label bias (fixed by calibration), the rest is how the language model reads its encoders (fixed by fine-tuning
+   with frozen encoders); ⏳ probing.
 
 ## Abstract sketch (~150 words; finalise last)
-Omni-modal LLMs are increasingly used to read emotion from voice and face, but do they perceive emotion like people?
-We compare five omni models with human vote distributions collected separately for voice-only, face-only and
-audio-visual presentations of the same clips (CREMA-D, EmotionTalk). Models diverge from humans in every condition and
-show the opposite uncertainty pattern: people become more certain when the face is added, models do not. A
-noise-matched cue-combination analysis locates the gap: on acted speech, models combine voice and face close to the
-human rule given their own single-cue judgements, so the deficit lies in single-cue perception; in conversation,
-combination weights also diverge, in model-specific directions. Fine-tuning on human votes for single-cue clips only
-improves audio-visual judgements by 0.36 bits per vote over calibration without audio-visual training. ⏳
+Omni-modal models are increasingly used to read emotion from voice and face, but where do their judgements part from
+people's? We compare five omni models with human vote distributions collected separately for voice-only, face-only
+and audio-visual presentations of the same clips, on acted (CREMA-D, RAVDESS) and conversational (EmotionTalk) speech.
+Models diverge from people in every condition and show the opposite uncertainty pattern: people become more certain
+when the face is added, models do not. A noise-matched cue-combination analysis locates the gap in single-cue
+perception: given their own voice-only and face-only judgements, models combine the two close to the human rule, and
+the missing audio-visual gain is inherited from the single cues. Fine-tuning on single-cue clips only, with frozen
+encoders, improves audio-visual judgements by 0.36 bits per vote over calibration, without audio-visual training. ⏳
+
+## Set aside (not part of the main claim)
+- MiniCPM-o 4.5 on EmotionTalk: its voice+face answer mostly copies its face answer (combination excess 0.13). Mention
+  as a model-specific exception in results; in conversation, the human combination rule also describes people poorly.
+- Training-free composition (calibrated single cues + human rule): works on CREMA-D only; at most a sentence.
+
+## Follow-up paper (after ICME)
+Fixing perception with cheap single-modality emotion data (speech-emotion and facial-expression corpora) and testing
+whether voice+face judgements improve without audio-visual labels.
 
 ## Page budget (6 pages incl. ~0.7 page references)
 | § | Section | Pages | Content |
