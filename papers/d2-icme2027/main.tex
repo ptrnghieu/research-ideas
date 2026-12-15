@@ -12,7 +12,7 @@
 
 \begin{document}
 
-\title{Through Human Eyes and Ears: Diagnosing Audio-Visual\\ Emotion Perception in Omni-Modal Models}
+\title{Through Human Eyes and Ears: Diagnosing Audio-Visual Emotion Perception in Omni-Modal Models}
 \author{\IEEEauthorblockN{Anonymous ICME submission}}
 \maketitle
 
@@ -56,6 +56,15 @@ audio-visual certainty is inherited from the single cues. The same holds when vo
 when one cue is degraded the failure lies in perceiving the degradation, not in reweighting. Finally, training only on
 voice-only and face-only clips improves the never-trained audio-visual judgement, and a shuffled-label control rules out
 that this reflects answer format or label frequencies.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig1_concept.pdf}
+\caption{The question. Independent groups of people judged the same clips from the voice only, the face only and both;
+their vote distributions are the reference at each stage. Where does a model's audio-visual judgement part from
+people's: in its single-cue judgements (perception) or in how it combines them? Our answer: mainly perception.}
+\label{fig:concept}
+\end{figure}
 
 \textbf{Contributions.} (1) A human-referenced diagnostic for audio-visual emotion in omni-modal models: per-condition
 vote distributions as the reference, noise ceilings, and a noise-matched cue-combination analysis that splits the
@@ -168,6 +177,17 @@ Baichuan-Omni-1.5 & $-3.14$ & $-2.39$ & $-2.65$ & 0.22 & 0.011 \\
 % sources: analysis_full.md, analysis_minicpm_crema.md, analysis_{minicpm26,baichuan}_crema.md, integration_*_crema.md
 \end{table}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_tests.pdf}
+\caption{Three tests of combination (CREMA-D). (a) Share of clips on which the AV answer is more certain than the better
+single cue: models (orange) vs.\ the human rule applied to the models' own single-cue answers (green); the missing gain
+is already missing in the single cues. (b) Conflicting voice and face (1,020 dubbed pairs): which cue's emotion wins,
+for the model, for the human rule on the model's own cues, and for the human rule on people's votes. (c) Blurring the
+face makes face-only answers more often ``Neutral'' (95\% intervals shaded). \pend{Qwen3-Omni; Baichuan conflict.}}
+\label{fig:tests}
+\end{figure*}
+
 \subsection{The gap lies in perception, not in combination}
 \textbf{Natural clips.} Given their own single-cue judgements, models combine close to the human rule: the excess over
 the human floor (0.127 bits) is 0.008 [0.002, 0.014] for Qwen2.5-Omni, 0.017 [0.005, 0.027] for MiniCPM-o~4.5 and
@@ -179,7 +199,18 @@ small (Qwen2.5-Omni 0.008 and $-0.022$, MiniCPM-o~4.5 0.018 and 0.032 bits on CR
 more-confident-cue), the human rule applied to the models' single-cue answers yields AV-gain shares of 0.01--0.12.
 Cue weights differ (people weight the face 1.5 times the voice; Qwen2.5-Omni about equally, Baichuan-Omni-1.5 about
 seven times), but this contributes little divergence once the single-cue answers are given.
-\note{Fig.~2: stacked bars per model: single-cue gap vs.\ combination excess.}
+Figure~\ref{fig:gap} contrasts the two parts of the gap: 0.8--4.8 bits per vote between a model's single-cue judgements and
+a held-out rater, against 0.008--0.017 bits of combination excess.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig2_gap.pdf}
+\caption{Where the gap lies (CREMA-D). (a) Perception gap: log-likelihood of human votes for one held-out rater minus
+the model's, per single cue. (b) Combination excess: divergence of the model's AV answer from the human rule applied to
+its own single-cue answers, beyond people's own divergence from the rule (dashed: that human floor). 95\% cluster
+bootstrap intervals. Qwen3-Omni \pend{}.}
+\label{fig:gap}
+\end{figure}
 
 \textbf{Conflicting cues.} We dubbed the voice of one emotion onto the face of another (same actor and sentence; 1,020
 pairs, 34 per ordered emotion pair). For Qwen2.5-Omni, the face's emotion wins in 33\% of pairs and the voice's in 16\%;
