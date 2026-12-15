@@ -164,10 +164,13 @@ def main():
             out[m] = q / q.sum(1, keepdims=True)
         return out
 
-    std, cue = model("standard"), model("cue")
-    conds = {"standard": std, "cue": cue,
-             "standard, calibrated": calibrate(std, prior("null")),
-             "cue, calibrated": calibrate(cue, prior("null_cue"))}
+    std = model("standard")
+    conds = {"standard": std, "standard, calibrated": calibrate(std, prior("null"))}
+    try:  # the cue prompt may cover only a subset (newer models: 600 clips); then it is analysed separately
+        cue = model("cue")
+        conds.update({"cue": cue, "cue, calibrated": calibrate(cue, prior("null_cue"))})
+    except KeyError:
+        print("cue prompt not available for all clips: analysing the standard prompt only")
 
     # ---------------- per-clip metrics
     R = {}
@@ -290,7 +293,9 @@ def main():
     L += ["", "### 4c. Average probability per emotion (all clips)", "",
           "| Mode | Who | " + " | ".join(NAMES) + " |", "|---|---|" + "---|" * K]
     for m in MODES:
-        for who, p in [("model (standard)", R["standard"][m]["p"]), ("model (cue, calibrated)", R["cue, calibrated"][m]["p"]), ("humans", hum[m])]:
+        for who, p in [("model (standard)", R["standard"][m]["p"]), ("model (cue, calibrated)", R["cue, calibrated"][m]["p"] if "cue, calibrated" in R else None), ("humans", hum[m])]:
+            if p is None:
+                continue
             L.append(f"| {m} | {who} | " + " | ".join(f"{v:.2f}" for v in p.mean(0)) + " |")
     L.append("")
 
