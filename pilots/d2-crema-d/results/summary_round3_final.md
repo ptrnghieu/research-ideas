@@ -18,7 +18,7 @@ This replaces the earlier comparison of a log-likelihood gap with a JSD excess (
 So: combination is never where the gap comes from (A), but its form matches people's only on CREMA-D.
 
 ## C. Perception
-- RAVDESS (base rates −2.97 bits/vote): every model below base rates in every condition except none (Qwen2.5 A/V/AV
+- RAVDESS (base rates −2.97 bits/vote): every model is below the base rates in every condition (Qwen2.5 A/V/AV
   −3.44/−3.93/−3.11; MiniCPM-o 4.5 −5.11/−4.20/−4.55; MiniCPM-o 2.6 −4.57/−5.27/−5.03; Baichuan −4.81/−3.34/−3.88).
 - MiniCPM-o 2.6 on RAVDESS no longer collapses to Neutral in AV/V as on CREMA-D (P(Neutral) 0.70 / 0.65 in V / AV;
   0.21 in A) but is still the worst-fitting model.

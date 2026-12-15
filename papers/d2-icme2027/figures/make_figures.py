@@ -95,60 +95,44 @@ def fig1():
     for x, w, yt in [(2.0, 2.4, 4.4), (8.0, 2.2, 3.2)]:
         ax.text(x + w / 2, yt, "people's votes\n(per condition)", ha="center", va="center", color=BLUE, fontsize=6.2, linespacing=1.0)
     ax.text(3.2, 0.0, "perception: where models diverge", ha="center", color=INK, fontsize=6.4, style="italic")
-    ax.text(9.1, 1.6, "combination: near-human,\ngiven the model's own cues", ha="center", va="top", color=INK, fontsize=6.0,
+    ax.text(9.1, 1.6, "combination: not the\nsource of the gap", ha="center", va="top", color=INK, fontsize=6.0,
             style="italic", linespacing=1.0)
     fig.savefig(HERE / "fig1_concept.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
 
-# ---------------------------------------------------------------- figure 2: perception gap vs combination excess
+# ---------------------------------------------------------------- figure 2: gap decomposition, one unit
 def fig2():
-    votes = pd.read_csv(DATA / "human_votes.csv")
-    votes = votes[votes["clip"] != "1064_IEO_DIS_MD"]
-    hv = votes.set_index(["clip", "mode"])[CODES]
-    actor = votes.drop_duplicates("clip").set_index("clip")["actor"].astype(str)
-    rows = []
-    for name, files, integ in available():
-        m = model_probs([RES / f for f in files], CODES)
-        clips = sorted(set(m.index.get_level_values(0)) & set(actor.index))
-        clips = [c for c in clips if all((c, md) in m.index for md in ["A", "V"])]
-        B = ai.Boot(actor.loc[clips].to_numpy(), 1000)
-        gaps = {}
-        for md in ["A", "V"]:
-            H = hv.xs(md, level="mode").loc[clips].to_numpy(float)
-            n = H.sum(1)
-            loo = (H * np.log2(np.maximum(H - 1 + 0.5, 1e-9) / (n[:, None] - 1 + 3))).sum(1) / n
-            p = m.xs(md, level="mode").loc[clips].to_numpy(np.float64)
-            gaps[md] = B.ci_mean(loo - ll(H, p / p.sum(1, keepdims=True)))
-        exc = row(standard_section(RES / integ), "discrepancy − human reference") if (RES / integ).exists() else None
-        rows.append((name, gaps, exc))
-    floor = row(standard_section(RES / "integration_qwen_crema.md"), "human rule on humans")
-
-    fig, (a, b) = plt.subplots(1, 2, figsize=(3.45, 1.9), gridspec_kw={"width_ratios": [1.25, 1], "wspace": 0.08})
-    y = np.arange(len(rows))[::-1]
-    for k, (md, col, off, lab) in enumerate([("A", ORANGE, 0.19, "voice-only"), ("V", BLUE, -0.19, "face-only")]):
-        v = np.array([r[1][md] for r in rows])
-        a.barh(y + off, v[:, 0], height=0.34, color=col, label=lab, zorder=2)
-        a.errorbar(v[:, 0], y + off, xerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt="none", ecolor=INK, lw=0.6, capsize=1.2, zorder=3)
-    a.set_yticks(y, [r[0] for r in rows]); a.set_xlim(0, 5.2)
-    a.set_xlabel("perception gap (bits/vote)\nhuman ceiling − model")
-    a.set_title("(a) single cues", fontsize=7.5, color=INK, loc="left")
-    a.legend(frameon=False, fontsize=6.3, loc="lower right", handlelength=1, borderaxespad=0.1)
-    style(a)
-    for yy, r in zip(y, rows):
-        if r[2] is None or r[0] in DEGENERATE:
-            b.text(0.002, yy, "collapsed to Neutral" if r[0] in DEGENERATE else "pending", va="center", fontsize=6.2, color=INK2, style="italic")
-            continue
-        e = r[2]
-        b.barh(yy, e[0], height=0.42, color=AQUA, zorder=2)
-        b.errorbar(e[0], yy, xerr=[[e[0] - e[1]], [e[2] - e[0]]], fmt="none", ecolor=INK, lw=0.6, capsize=1.2, zorder=3)
-        b.text(e[2] + 0.004, yy, f"{e[0]:.3f}", va="center", fontsize=6.2, color=INK)
-    b.axvline(floor[0], color=INK2, lw=0.8, ls=(0, (3, 2)))
-    b.text(floor[0] - 0.003, y.max() + 0.45, "human floor", ha="right", va="center", fontsize=6.2, color=INK2)
-    b.set_yticks(y, []); b.set_xlim(0, 0.14); b.set_ylim(a.get_ylim())
-    b.set_xlabel("combination excess (bits)\ngiven own cues")
-    b.set_title("(b) combination", fontsize=7.5, color=INK, loc="left")
-    style(b)
+    """Perception part (H − R) and combination part (R − M) of the AV gap, per model and dataset (bits per vote),
+    from analysis_decomposition.csv (analyze_decomposition.py)."""
+    d = pd.read_csv(RES / "analysis_decomposition.csv")
+    order = ["Qwen2.5-Omni", "Qwen3-Omni", "MiniCPM-o 4.5", "MiniCPM-o 2.6", "Baichuan-Omni-1.5"]
+    models = [m for m in order if m in set(d["model"])]
+    sets = [s for s in ["CREMA-D", "RAVDESS", "EmotionTalk"] if s in set(d["dataset"])]
+    fig, axes = plt.subplots(1, len(sets), figsize=(3.45, 1.95), sharey=True, gridspec_kw={"wspace": 0.12})
+    y = np.arange(len(models))[::-1]
+    ci = lambda t: [float(x) for x in re.findall(r"-?\d+\.\d+(?:e-?\d+)?", t)]
+    for ax, ds in zip(np.atleast_1d(axes), sets):
+        for yy, m in zip(y, models):
+            r = d[(d["model"] == m) & (d["dataset"] == ds)]
+            if r.empty:
+                continue
+            r = r.iloc[0]
+            for val, cis, col, off in [(r["perception"], ci(r["perc_ci"]), BLUE, 0.17), (r["combination"], ci(r["comb_ci"]), ORANGE, -0.17)]:
+                ax.barh(yy + off, val, height=0.32, color=col, zorder=2)
+                ax.errorbar(val, yy + off, xerr=[[val - cis[0]], [cis[1] - val]], fmt="none", ecolor=INK, lw=0.5, capsize=1, zorder=3)
+            ax.plot([r["total"]], [yy], marker="|", ms=7, mew=1.4, color=INK, zorder=4)
+        ax.axvline(0, color=INK2, lw=0.6)
+        ax.set_xlim(-2.2, 5.8); ax.set_xticks([-2, 0, 2, 4])
+        ax.set_title(ds, fontsize=7, color=INK)
+        style(ax)
+    axes[0].set_yticks(y, models, fontsize=6.6)
+    fig.supxlabel("log-likelihood of people's AV votes (bits per vote)", fontsize=7, y=-0.1)
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    fig.legend(handles=[Patch(color=BLUE, label="perception part"), Patch(color=ORANGE, label="combination part"),
+                        Line2D([], [], color=INK, marker="|", ls="", ms=7, mew=1.4, label="total gap")],
+               loc="lower center", bbox_to_anchor=(0.55, 1.0), ncol=3, frameon=False, fontsize=6.3, handlelength=1, columnspacing=1)
     fig.savefig(HERE / "fig2_gap.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
 
