@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import subprocess
+import time
 import zipfile
 from pathlib import Path
 
@@ -27,11 +28,23 @@ def run(cmd):
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def download(name, dst: Path):
-    if not dst.exists():
-        run(["curl", "-sfL", "--retry", "5", "-o", str(dst) + ".part", ZENODO.format(name)])
-        Path(str(dst) + ".part").rename(dst)
-    return dst
+def download(name, dst: Path, attempts=20):
+    """Download with resume: Zenodo sometimes cuts long transfers (curl exit 18), so continue the .part file."""
+    if dst.exists():
+        return dst
+    part = Path(str(dst) + ".part")
+    for i in range(attempts):
+        r = subprocess.run(["curl", "-sfL", "--retry", "5", "--retry-all-errors", "-C", "-", "-o", str(part),
+                            ZENODO.format(name)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if r.returncode == 0:
+            try:
+                zipfile.ZipFile(part).close()  # complete and readable
+                part.rename(dst)
+                return dst
+            except zipfile.BadZipFile:
+                part.unlink(missing_ok=True)  # corrupt: start over
+        time.sleep(min(60, 5 * (i + 1)))
+    raise RuntimeError(f"download failed after {attempts} attempts: {name}")
 
 
 def clip_id(path: Path):
