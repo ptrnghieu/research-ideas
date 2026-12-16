@@ -68,6 +68,8 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--tmp", type=Path, default=None)
     ap.add_argument("--actors", nargs="+", type=int, default=list(range(1, 25)), help="(testing) only these actors' videos")
+    ap.add_argument("--from-folder", type=Path, default=None,
+                    help="read the original video mp4s from this folder (e.g. a Kaggle mirror, Actor_XX/*.mp4) instead of Zenodo")
     a = ap.parse_args()
     tmp = a.tmp or a.out.parent / "ravdess_raw"
     a.out.mkdir(parents=True, exist_ok=True)
@@ -92,24 +94,31 @@ def main():
     for actor in a.actors:
         if len(list(a.out.glob(f"R*-{actor:02d}_AV.mp4"))) == 60 and len(list(a.out.glob(f"R*-{actor:02d}_V.mp4"))) == 60:
             continue
-        z = download(f"Video_Speech_Actor_{actor:02d}.zip", tmp / f"video_{actor:02d}.zip")
-        with zipfile.ZipFile(z) as zf:
-            for m in zf.namelist():
-                p = Path(m)
-                if p.suffix != ".mp4" or p.name.split("-")[1] != "01":
-                    continue
-                c, src = clip_id(p), tmp / p.name
-                kind = {"01": "AV", "02": "V"}.get(p.name[:2])
-                if kind is None or (a.out / f"{c}_{kind}.mp4").exists():
-                    continue
-                src.write_bytes(zf.read(m))
-                if kind == "AV":
-                    run(["ffmpeg", "-y", "-i", str(src), *scale, "-c:a", "aac", "-ar", "16000", "-ac", "1", str(a.out / f"{c}_AV.mp4")])
-                    run(["ffmpeg", "-y", "-i", str(a.out / f"{c}_AV.mp4"), "-vn", "-ar", "16000", "-ac", "1", str(a.out / f"{c}_AV.wav")])
-                else:
-                    run(["ffmpeg", "-y", "-i", str(src), *scale, "-an", str(a.out / f"{c}_V.mp4")])
-                src.unlink()
-        z.unlink()
+        if a.from_folder:
+            files = sorted(a.from_folder.rglob(f"Actor_{actor:02d}/*.mp4"))
+            assert len(files) == 120, f"actor {actor:02d}: expected 120 mp4s in {a.from_folder}, found {len(files)}"
+            items = [(Path(f.name), f.read_bytes) for f in files]
+            z = None
+        else:
+            z = download(f"Video_Speech_Actor_{actor:02d}.zip", tmp / f"video_{actor:02d}.zip")
+            zf = zipfile.ZipFile(z)
+            items = [(Path(m), (lambda m=m: zf.read(m))) for m in zf.namelist()]
+        for p, read in items:
+            if p.suffix != ".mp4" or p.name.split("-")[1] != "01":
+                continue
+            c, src = clip_id(p), tmp / p.name
+            kind = {"01": "AV", "02": "V"}.get(p.name[:2])
+            if kind is None or (a.out / f"{c}_{kind}.mp4").exists():
+                continue
+            src.write_bytes(read())
+            if kind == "AV":
+                run(["ffmpeg", "-y", "-i", str(src), *scale, "-c:a", "aac", "-ar", "16000", "-ac", "1", str(a.out / f"{c}_AV.mp4")])
+                run(["ffmpeg", "-y", "-i", str(a.out / f"{c}_AV.mp4"), "-vn", "-ar", "16000", "-ac", "1", str(a.out / f"{c}_AV.wav")])
+            else:
+                run(["ffmpeg", "-y", "-i", str(src), *scale, "-an", str(a.out / f"{c}_V.mp4")])
+            src.unlink()
+        if z is not None:
+            zf.close(); z.unlink()
         print(f"actor {actor:02d} done", flush=True)
     shutil.rmtree(tmp, ignore_errors=True)
     print({k: len(list(a.out.glob(f"*_{k}"))) for k in ["A.wav", "V.mp4", "AV.mp4", "AV.wav"]}, "(expect 1440 each)")
