@@ -3,10 +3,10 @@ single-cue fine-tuning improves the AV judgement? CPU, Qwen2.5-Omni-7B, CREMA-D,
 
 Gains are log-likelihood of human votes (bits per vote) over zero-shot + calibration (calibration fitted on the 62
 training actors), with 95% cluster-bootstrap intervals over test actors.
-Decision (pilots/2026-12-16-d2-round4-preregistration.md):
-  A and V gains of the AV-only adapter each >= 0.30 bits -> symmetric transfer (single-cue training is not specifically
-  about perception);  each < 0.15 bits -> directional (supports the perception account);  otherwise partial.
-Reference: the single-cue (perception-only) adapters improve AV by +0.34 to +0.37 bits over calibration.
+Decision (amended before results, pilots/2026-12-16-d2-round4-preregistration.md): transfer ratios relative to direct
+training. Reverse ratio (A) = A gain of the AV-only adapter / A gain of the single-cue adapters (mean of 3 seeds); same
+for V. Both >= 0.50 -> symmetric; both <= 0.25 -> directional; otherwise partial. Forward ratio (reference) = AV gain
+of the single-cue adapters / AV gain of the all-condition adapters. Ratios use paired bootstrap draws.
 
   python analyze_p1g.py --av ../results/finetune/ft_av_s0_crema_test.csv --out ../results/finetune/analysis_p1g.md
 """
@@ -55,10 +55,23 @@ def main():
         g = {md: B.ci_mean(ll(H["test"][md], get(m, test, md)) - ref[md]) for md in MODES}
         gains[name] = g
         L.append(f"| {name} | " + " | ".join(ai.f(g[md]) for md in MODES) + " |")
-    gA, gV = gains["AV-only (seed 0)"]["A"][0], gains["AV-only (seed 0)"]["V"][0]
-    verdict = ("SYMMETRIC (single-cue training is not specifically about perception)" if gA >= 0.30 and gV >= 0.30 else
-               "DIRECTIONAL (supports the perception account)" if gA < 0.15 and gV < 0.15 else "PARTIAL")
-    L += ["", f"P1g: AV-only adapter gains on A = {gA:+.2f}, on V = {gV:+.2f} bits -> **{verdict}**"]
+    def draws(x):  # bootstrap distribution of a per-clip mean, with the same resampled actor sets for every quantity
+        sm = np.bincount(B.codes, weights=x, minlength=B.G); c = np.bincount(B.codes, minlength=B.G)
+        return (B.W @ sm) / (B.W @ c)
+
+    gain = lambda name, md: ll(H["test"][md], get(ft[name], test, md)) - ref[md]
+    mean_of = lambda prefix, md: np.mean([gain(f"{prefix} s{s}", md) for s in range(3)], axis=0)
+    ratio = lambda num, den: (num.mean() / den.mean(), *np.percentile(draws(num) / draws(den), [2.5, 97.5]))
+    fwd = ratio(mean_of("perception-only", "AV"), mean_of("all conditions", "AV"))
+    rA = ratio(gain("AV-only (seed 0)", "A"), mean_of("perception-only", "A"))
+    rV = ratio(gain("AV-only (seed 0)", "V"), mean_of("perception-only", "V"))
+    verdict = ("SYMMETRIC (single-cue training is not specifically about perception)" if rA[0] >= 0.5 and rV[0] >= 0.5 else
+               "DIRECTIONAL (supports the perception account)" if rA[0] <= 0.25 and rV[0] <= 0.25 else "PARTIAL")
+    L += ["", "| Transfer ratio | estimate [95% CI] |", "|---|---|",
+          f"| forward: single-cue adapters on AV / all-condition adapters on AV | {ai.f(fwd)} |",
+          f"| reverse A: AV-only adapter on A / single-cue adapters on A | {ai.f(rA)} |",
+          f"| reverse V: AV-only adapter on V / single-cue adapters on V | {ai.f(rV)} |",
+          "", f"P1g (amended): **{verdict}**"]
     a.out.write_text("\n".join(L) + "\n")
     print("\n".join(L))
 

@@ -47,3 +47,24 @@ The CREMA-D conflict results for Qwen2.5-Omni, Baichuan-Omni-1.5 and MiniCPM-o 2
 written (re-analysed with analyze_conflict.py: P1a and P1b hold for all three). They are therefore not tests of P1a/P1b.
 The new tests are MiniCPM-o 4.5 on CREMA-D and all four models on RAVDESS. Tier 0 (P0a, P0b) was computed after this
 file was committed: P0a met (9/12 cells), P0b met on CREMA-D and RAVDESS (`d2-crema-d/results/analysis_tier0.md`).
+
+## Amendment to P1g (2026-12-16, decided by the author BEFORE the AV-only adapter's test results exist)
+**Reason.** A dry run of the analysis, which used an existing adapter as a stand-in, showed a flaw in the absolute
+thresholds. Direct single-cue training itself improves V by only +0.17 to +0.18 bits over calibrated zero-shot. The
+pre-registered "≥ 0.30 on both A and V" (symmetric) was therefore almost unreachable for V. That biased the test towards
+"not symmetric", i.e. in favour of the paper's claim.
+
+**New criterion (replaces the thresholds above).** Transfer is measured relative to direct training on the target
+condition:
+- forward ratio = AV gain of the single-cue adapters ÷ AV gain of the all-condition adapters (means over 3 seeds;
+  known: about 0.64);
+- reverse ratio (A) = A gain of the AV-only adapter ÷ A gain of the single-cue adapters (mean over 3 seeds); same for V.
+
+Decision:
+- both reverse ratios ≥ 0.50: **symmetric** (the paper must say single-cue training is not specifically about
+  perception);
+- both ≤ 0.25: **directional** (supports the perception account);
+- otherwise: **partial**.
+
+All ratios are reported with 95% cluster-bootstrap intervals (same resampled actor sets for numerator and denominator).
+The V ratio is noisy, because its denominator is small.
