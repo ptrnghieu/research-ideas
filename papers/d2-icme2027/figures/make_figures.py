@@ -11,7 +11,7 @@ One colour meaning across every figure:
 Models are told apart by line style / marker, never by extra hues.
 
   fig1_concept.pdf   the question and the answer (schematic)
-  fig2_gap.pdf       the AV gap split into perception and combination (calibrated answers), per model and dataset
+  fig2_gap.pdf       the AV gap split into perception and combination (calibrated answers, Shapley average of both orders), per model and dataset
   fig3_tests.pdf     combination under three tests: AV gain, conflicting cues, degraded face
   fig4_where.pdf     where the perception part lies: voice vs face, and per emotion
 """
@@ -106,7 +106,9 @@ def fig1():
 
 # ---------------------------------------------------------------- figure 2: gap decomposition
 def fig2():
-    d = pd.read_csv(RES / "analysis_decomposition_calibrated.csv")
+    d = pd.read_csv(RES / "analysis_decomposition_robust.csv")
+    d = d[d["folds"] != "speaker (LOSO)"].rename(columns={"shap_perc": "perception", "shap_comb": "combination",
+                                                           "shap_perc_ci": "perc_ci", "shap_comb_ci": "comb_ci", "gap": "total"})
     d["model"] = d["model"].replace({"Qwen2.5-Omni-7B": "Qwen2.5-Omni"})
     sets = ["CREMA-D", "RAVDESS", "EmotionTalk"]
     num = lambda t: [float(x) for x in re.findall(r"-?\d+\.\d+(?:e-?\d+)?", t)]
@@ -128,12 +130,12 @@ def fig2():
         ax.set_xticks(x, [SHORT[m] for m in MODELS], fontsize=12.5)
         ax.tick_params(axis="x", length=0)
         ax.set_title(ds, pad=8)
-        ax.set_ylim(-0.65, 1.95)
+        ax.set_ylim(-0.35, 1.8)
     axes[0].set_ylabel("Bits per vote\n(people's audio-visual votes)")
     for ax in axes:
-        ax.set_yticks([-0.5, 0, 0.5, 1.0, 1.5])
-    fig.legend(handles=[Patch(fc=MODEL_FILL, ec="black", lw=1.5, label="Perception part  ($H-R$)"),
-                        Patch(fc=RULE_FILL, ec="black", lw=1.5, label="Combination part  ($R-M$)"),
+        ax.set_yticks([0, 0.5, 1.0, 1.5])
+    fig.legend(handles=[Patch(fc=MODEL_FILL, ec="black", lw=1.5, label="Perception part"),
+                        Patch(fc=RULE_FILL, ec="black", lw=1.5, label="Combination part"),
                         Line2D([], [], marker="D", ls="", color=PEOPLE, mec="white", ms=9, label="Total gap  ($H-M$)")],
                loc="upper center", bbox_to_anchor=(0.5, 1.09), ncol=3, columnspacing=2.2, handlelength=1.4)
     save(fig, "fig2_gap")

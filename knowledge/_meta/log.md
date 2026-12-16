@@ -1,0 +1,2 @@
+## [2026-12-16] review | constructive | D2 ICME v8: major revision (strengthen); decomposition path, EmotionTalk rule fit, fine-tuning link, reproducibility — accepted, done in v9
+## [2026-12-16] review | adversarial | D2 ICME v8: major revision; path dependence, human-like combination overclaim, fusion residual 0.2 bits, ET clustering, probe pooling — accepted (GPU re-probe and AV-only control deferred), done in v9
