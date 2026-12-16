@@ -18,6 +18,7 @@ Control conditions (all optional; defaults reproduce the smoke run exactly):
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -168,6 +169,11 @@ def prepare_media(clip: str, flv: Path, mp3: Path, out_dir: Path) -> dict[str, P
       A_wav  = the official mp3 (what voice-only raters heard)
       AV_wav = the sound track of the AV video (what audio-visual raters heard)
     """
+    shared = Path(os.environ.get("W", "/workspace")) / "data" / "crema_prep"  # filled once, in parallel, by crema_prefill.py
+    done = {"A": shared / f"{clip}_A.wav", "V": shared / f"{clip}_V.mp4", "AV": shared / f"{clip}_AV.mp4",
+            "AV_wav": shared / f"{clip}_AV.wav"}
+    if all(p.exists() for p in done.values()):
+        return done
     out_dir.mkdir(parents=True, exist_ok=True)
     av, v = out_dir / f"{clip}_AV.mp4", out_dir / f"{clip}_V.mp4"
     a_wav, av_wav = out_dir / f"{clip}_A.wav", out_dir / f"{clip}_AV.wav"
