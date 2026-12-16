@@ -1,0 +1,7 @@
+model,dataset,kind,who,face,face_lo,face_hi,voice
+Qwen2.5-Omni,crema,conflict,model,0.3303921568627451,0.29939116179917347,0.36487908143194336,0.16372549019607843
+Qwen2.5-Omni,crema,conflict,human rule on the model's own,0.34215686274509804,0.31041001708978133,0.3736043420696142,0.15490196078431373
+Qwen2.5-Omni,crema,conflict,human rule on people's votes,0.6078431372549019,0.5678760324660747,0.6490017080745342,0.1480392156862745
+Qwen2.5-Omni,crema,control_same_emotion,model,0.345,0.2769148936170213,0.4150131278538812,0.345
+Qwen2.5-Omni,crema,control_same_emotion,human rule on the model's own,0.295,0.23635198135198135,0.35716036414565827,0.295
+Qwen2.5-Omni,crema,control_same_emotion,human rule on people's votes,0.65,0.5803559863064397,0.7247228167171987,0.65
