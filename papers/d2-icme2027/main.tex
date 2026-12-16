@@ -89,8 +89,10 @@ of the decomposition and under three pooling rules. (2)~We show that, given thei
 fuse voice and face close to people on CREMA-D but less so on RAVDESS, leaving a smaller, fusion-specific deficit.
 (3)~We provide causal evidence: pre-registered fine-tuning, with a shuffled-label control and a test of the reverse
 direction, shows that improving single-cue judgements transfers to audio-visual ones but not the other way round.
-(4)~We introduce the diagnostic itself: scoring models against per-condition human vote distributions and splitting
-the gap to people into perception and combination in a single unit.
+(4)~We introduce a reusable diagnostic framework: scoring models against per-condition human vote distributions and
+splitting the gap to people into perception and combination in a single unit; it applies to any multimodal model and
+any dataset with per-condition ratings. This is a diagnostic study: we do not propose a new model. Its contribution is
+to show where omni-modal models should be improved, and to test one data-efficient remedy causally.
 
 % ------------------------------------------------------------------ 2 related work
 \section{Related Work}
@@ -139,6 +141,9 @@ pre-registration will be released on acceptance.
 % ------------------------------------------------------------------ 4 method
 \section{Method}
 \label{sec:method}
+Our diagnostic framework has two parts: a score that compares a model with people in each condition, and a split of
+the audio-visual gap into a perception and a combination part. Neither depends on a particular model or dataset.
+
 \subsection{Scoring against people}
 For a clip with human vote counts $c_k$ over emotions $k$ ($n=\sum_k c_k$) and a model distribution $p$, the score is
 the log-likelihood of the votes in bits per vote,
@@ -396,7 +401,13 @@ Human reference & -- & -- & \textcolor{peopleblue}{$\mathbf{-1.47}$} \\
 Our results locate the main obstacle to human-like audio-visual emotion judgement in single-cue perception, above
 all of the face. They also suggest a practical route. Human votes on voice-only and face-only clips are far easier to
 collect than audio-visual ones, and training on them transfers to audio-visual judgements; a small amount of
-audio-visual supervision then addresses the remaining fusion deficit.
+audio-visual supervision then addresses the remaining fusion deficit. The natural next step is to train omni-modal
+models on single-cue human votes at scale and to test the transfer on other architectures.
+
+None of this analysis would be possible with one label per clip. We therefore encourage builders of multimodal emotion
+recognition benchmarks to collect several ratings per clip and to release the full vote distributions, ideally for each
+modality separately, as CREMA-D, RAVDESS and EmotionTalk do. Such data reveal how certain people are and how they
+combine cues, and they turn evaluation from counting errors into locating them.
 
 Our conclusions are limited in four ways. Two of the three datasets are acted with neutral sentences, and EmotionTalk
 has only four test speakers. All four models are open models built on Qwen-family language models, and fine-tuning and
