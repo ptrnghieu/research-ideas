@@ -42,6 +42,9 @@ RUNS = {
 EMO_CREMA = ["Anger", "Disgust", "Fear", "Happy", "Neutral", "Sad"]
 
 
+CALIBRATED = False
+
+
 def components(dataset, files):
     clips, model, human, groups, label, cfg = ai.load(dataset, [RES / f for f in files], VOTES[dataset], "standard")
     hp = {m: human[m] / human[m].sum(1, keepdims=True) for m in ai.MODES}
@@ -49,6 +52,9 @@ def components(dataset, files):
     gcodes, guniq = pd.factorize(groups)
     folds = np.random.default_rng(1).permutation(len(guniq)) % 5
     clip = lambda p: np.clip(p, 1e-4, 1) / np.clip(p, 1e-4, 1).sum(1, keepdims=True)
+    if CALIBRATED:
+        from analyze_decomposition import calibrate_crossfit
+        model = calibrate_crossfit(gcodes, folds, model, human)
     mA, mV = clip(model["A"]), clip(model["V"])
     fit = (hA, hV, hp["AV"])
     rule = lambda a, v: ll(human["AV"], ai.crossfit(gcodes, folds, fit, (a, v)))
@@ -58,7 +64,7 @@ def components(dataset, files):
     return dict(clips=clips, groups=groups, label=label, names=names, H=H, R=R, RA=RA, RV=RV, M=M)
 
 
-def strat_ci(x, groups, mask, reps=1000, seed=0):
+def strat_ci(x, groups, mask, reps=20000, seed=0):
     """Mean of x within mask, 95% CI from resampling the actors of that subgroup."""
     r = np.random.default_rng(seed)
     g = groups[mask]; xs = x[mask]
@@ -72,7 +78,10 @@ def strat_ci(x, groups, mask, reps=1000, seed=0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, default=RES / "analysis_extra")
+    ap.add_argument("--calibrated", action="store_true", help="calibrate the model's answers first (cross-fitted)")
     a = ap.parse_args()
+    global CALIBRATED
+    CALIBRATED = a.calibrated
     vf, emo, demo = [], [], []
     L = ["# Follow-up analyses of the perception/combination decomposition (bits per AV vote)", ""]
     L += ["## 1. Voice vs face share of the perception part (symmetric split)", "",
@@ -116,6 +125,7 @@ def main():
           "| Model | Factor | Group | actors | perception H − R | difference vs first group | H |", "|---|---|---|---|---|---|---|"]
     dm = pd.read_csv(DATA / "VideoDemographics.csv").set_index("ActorID")
     dm["AgeGroup"] = pd.cut(dm["Age"], [0, 30, 45, 120], labels=["≤30", "31–45", ">45"]).astype(str)
+    pvals = []
     for name in ["Qwen2.5-Omni", "MiniCPM-o 4.5", "MiniCPM-o 2.6", "Baichuan-Omni-1.5"]:
         c = cache[(name, "crema")]
         actors = c["groups"].astype(int)
@@ -132,11 +142,17 @@ def main():
                     base = (mean, b); diff = "—"
                 else:
                     d = b - base[1]
-                    diff = f"{mean - base[0]:+.2f} [{np.percentile(d, 2.5):+.2f}, {np.percentile(d, 97.5):+.2f}]"
+                    pval = min(1.0, 2 * min((d <= 0).mean(), (d >= 0).mean()) + 1 / len(d))
+                    pvals.append(pval)
+                    diff = f"{mean - base[0]:+.2f} [{np.percentile(d, 2.5):+.2f}, {np.percentile(d, 97.5):+.2f}], p={pval:.4f}"
                 L.append(f"| {name} | {factor} | {l} | {len(set(actors[m]))} | {mean:.2f} [{np.percentile(b, 2.5):.2f}, "
                          f"{np.percentile(b, 97.5):.2f}] | {diff} | {hm:.2f} |")
                 demo.append(dict(model=name, factor=factor, group=l, actors=len(set(actors[m])), perception=mean,
                                  lo=np.percentile(b, 2.5), hi=np.percentile(b, 97.5), H=hm))
+    ps = np.sort(pvals); m_ = len(ps)
+    holm = [min(1.0, max((m_ - i) * ps[i] for i in range(k + 1))) for k in range(m_)]
+    L += ["", f"Holm correction over the {m_} group differences: smallest adjusted p = {holm[0]:.4f}; "
+          f"differences significant at 0.05 after correction: {sum(h < 0.05 for h in holm)}", ""]
     a.out.with_suffix(".md").write_text("\n".join(L) + "\n")
     pd.DataFrame(vf).to_csv(f"{a.out}_voiceface.csv", index=False)
     pd.DataFrame(emo).to_csv(f"{a.out}_emotion.csv", index=False)

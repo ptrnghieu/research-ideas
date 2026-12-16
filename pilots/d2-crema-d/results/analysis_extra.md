@@ -53,34 +53,37 @@ Human reference H per group in the last column, to separate a model effect from 
 | Model | Factor | Group | actors | perception H − R | difference vs first group | H |
 |---|---|---|---|---|---|---|
 | Qwen2.5-Omni | Sex | Male | 48 | 2.63 [2.49, 2.78] | — | -1.46 |
-| Qwen2.5-Omni | Sex | Female | 43 | 2.55 [2.39, 2.72] | -0.08 [-0.30, +0.14] | -1.38 |
-| Qwen2.5-Omni | AgeGroup | ≤30 | 37 | 2.52 [2.36, 2.67] | — | -1.40 |
-| Qwen2.5-Omni | AgeGroup | 31–45 | 31 | 2.73 [2.53, 2.95] | +0.21 [-0.04, +0.48] | -1.41 |
-| Qwen2.5-Omni | AgeGroup | >45 | 23 | 2.52 [2.33, 2.74] | -0.00 [-0.24, +0.24] | -1.47 |
-| Qwen2.5-Omni | Race | Caucasian | 61 | 2.59 [2.47, 2.72] | — | -1.42 |
-| Qwen2.5-Omni | Race | African American | 22 | 2.57 [2.34, 2.82] | -0.02 [-0.30, +0.27] | -1.43 |
-| Qwen2.5-Omni | Race | Asian | 7 | 2.84 [2.53, 3.12] | +0.25 [-0.09, +0.56] | -1.42 |
+| Qwen2.5-Omni | Sex | Female | 43 | 2.55 [2.39, 2.72] | -0.08 [-0.30, +0.14], p=0.4727 | -1.38 |
+| Qwen2.5-Omni | AgeGroup | ≤30 | 37 | 2.52 [2.37, 2.68] | — | -1.40 |
+| Qwen2.5-Omni | AgeGroup | 31–45 | 31 | 2.73 [2.52, 2.95] | +0.21 [-0.06, +0.48], p=0.1202 | -1.41 |
+| Qwen2.5-Omni | AgeGroup | >45 | 23 | 2.52 [2.32, 2.73] | -0.00 [-0.26, +0.25], p=0.9681 | -1.47 |
+| Qwen2.5-Omni | Race | Caucasian | 61 | 2.59 [2.46, 2.72] | — | -1.42 |
+| Qwen2.5-Omni | Race | African American | 22 | 2.57 [2.32, 2.83] | -0.02 [-0.31, +0.27], p=0.8889 | -1.43 |
+| Qwen2.5-Omni | Race | Asian | 7 | 2.84 [2.54, 3.12] | +0.25 [-0.08, +0.57], p=0.1386 | -1.42 |
 | MiniCPM-o 4.5 | Sex | Male | 48 | 4.00 [3.87, 4.13] | — | -1.46 |
-| MiniCPM-o 4.5 | Sex | Female | 43 | 4.01 [3.82, 4.18] | +0.01 [-0.22, +0.24] | -1.38 |
-| MiniCPM-o 4.5 | AgeGroup | ≤30 | 37 | 3.89 [3.72, 4.05] | — | -1.40 |
-| MiniCPM-o 4.5 | AgeGroup | 31–45 | 31 | 4.12 [3.91, 4.31] | +0.22 [-0.03, +0.48] | -1.41 |
-| MiniCPM-o 4.5 | AgeGroup | >45 | 23 | 4.03 [3.83, 4.22] | +0.14 [-0.12, +0.39] | -1.47 |
-| MiniCPM-o 4.5 | Race | Caucasian | 61 | 4.05 [3.90, 4.18] | — | -1.42 |
-| MiniCPM-o 4.5 | Race | African American | 22 | 3.89 [3.67, 4.11] | -0.16 [-0.42, +0.11] | -1.43 |
-| MiniCPM-o 4.5 | Race | Asian | 7 | 4.08 [3.94, 4.24] | +0.03 [-0.16, +0.25] | -1.42 |
-| MiniCPM-o 2.6 | Sex | Male | 48 | 5.20 [4.99, 5.40] | — | -1.46 |
-| MiniCPM-o 2.6 | Sex | Female | 43 | 5.79 [5.58, 5.97] | +0.58 [+0.31, +0.86] | -1.38 |
-| MiniCPM-o 2.6 | AgeGroup | ≤30 | 37 | 5.31 [5.07, 5.54] | — | -1.40 |
-| MiniCPM-o 2.6 | AgeGroup | 31–45 | 31 | 5.59 [5.31, 5.83] | +0.27 [-0.08, +0.59] | -1.41 |
-| MiniCPM-o 2.6 | AgeGroup | >45 | 23 | 5.59 [5.28, 5.89] | +0.28 [-0.10, +0.67] | -1.47 |
-| MiniCPM-o 2.6 | Race | Caucasian | 61 | 5.46 [5.24, 5.65] | — | -1.42 |
-| MiniCPM-o 2.6 | Race | African American | 22 | 5.58 [5.28, 5.85] | +0.12 [-0.25, +0.47] | -1.43 |
-| MiniCPM-o 2.6 | Race | Asian | 7 | 5.33 [4.98, 5.73] | -0.13 [-0.53, +0.30] | -1.42 |
-| Baichuan-Omni-1.5 | Sex | Male | 48 | 1.94 [1.83, 2.05] | — | -1.46 |
-| Baichuan-Omni-1.5 | Sex | Female | 43 | 1.77 [1.63, 1.92] | -0.17 [-0.35, +0.03] | -1.38 |
-| Baichuan-Omni-1.5 | AgeGroup | ≤30 | 37 | 1.85 [1.71, 1.99] | — | -1.40 |
-| Baichuan-Omni-1.5 | AgeGroup | 31–45 | 31 | 1.97 [1.84, 2.11] | +0.12 [-0.07, +0.31] | -1.41 |
-| Baichuan-Omni-1.5 | AgeGroup | >45 | 23 | 1.70 [1.51, 1.90] | -0.15 [-0.38, +0.10] | -1.47 |
+| MiniCPM-o 4.5 | Sex | Female | 43 | 4.01 [3.83, 4.18] | +0.01 [-0.21, +0.22], p=0.9484 | -1.38 |
+| MiniCPM-o 4.5 | AgeGroup | ≤30 | 37 | 3.89 [3.72, 4.06] | — | -1.40 |
+| MiniCPM-o 4.5 | AgeGroup | 31–45 | 31 | 4.12 [3.92, 4.31] | +0.22 [-0.03, +0.48], p=0.0866 | -1.41 |
+| MiniCPM-o 4.5 | AgeGroup | >45 | 23 | 4.03 [3.85, 4.23] | +0.14 [-0.11, +0.40], p=0.2885 | -1.47 |
+| MiniCPM-o 4.5 | Race | Caucasian | 61 | 4.05 [3.91, 4.18] | — | -1.42 |
+| MiniCPM-o 4.5 | Race | African American | 22 | 3.89 [3.67, 4.12] | -0.16 [-0.42, +0.10], p=0.2359 | -1.43 |
+| MiniCPM-o 4.5 | Race | Asian | 7 | 4.08 [3.94, 4.24] | +0.03 [-0.17, +0.24], p=0.8077 | -1.42 |
+| MiniCPM-o 2.6 | Sex | Male | 48 | 5.20 [5.00, 5.40] | — | -1.46 |
+| MiniCPM-o 2.6 | Sex | Female | 43 | 5.79 [5.58, 5.97] | +0.58 [+0.31, +0.86], p=0.0001 | -1.38 |
+| MiniCPM-o 2.6 | AgeGroup | ≤30 | 37 | 5.31 [5.08, 5.54] | — | -1.40 |
+| MiniCPM-o 2.6 | AgeGroup | 31–45 | 31 | 5.59 [5.31, 5.84] | +0.27 [-0.08, +0.62], p=0.1329 | -1.41 |
+| MiniCPM-o 2.6 | AgeGroup | >45 | 23 | 5.59 [5.30, 5.88] | +0.28 [-0.10, +0.65], p=0.1454 | -1.47 |
+| MiniCPM-o 2.6 | Race | Caucasian | 61 | 5.46 [5.26, 5.65] | — | -1.42 |
+| MiniCPM-o 2.6 | Race | African American | 22 | 5.58 [5.29, 5.87] | +0.12 [-0.23, +0.48], p=0.4962 | -1.43 |
+| MiniCPM-o 2.6 | Race | Asian | 7 | 5.33 [4.98, 5.71] | -0.13 [-0.53, +0.30], p=0.5352 | -1.42 |
+| Baichuan-Omni-1.5 | Sex | Male | 48 | 1.94 [1.82, 2.05] | — | -1.46 |
+| Baichuan-Omni-1.5 | Sex | Female | 43 | 1.77 [1.63, 1.92] | -0.17 [-0.35, +0.02], p=0.0783 | -1.38 |
+| Baichuan-Omni-1.5 | AgeGroup | ≤30 | 37 | 1.85 [1.71, 2.00] | — | -1.40 |
+| Baichuan-Omni-1.5 | AgeGroup | 31–45 | 31 | 1.97 [1.84, 2.11] | +0.12 [-0.08, +0.32], p=0.2365 | -1.41 |
+| Baichuan-Omni-1.5 | AgeGroup | >45 | 23 | 1.70 [1.51, 1.90] | -0.15 [-0.39, +0.10], p=0.2301 | -1.47 |
 | Baichuan-Omni-1.5 | Race | Caucasian | 61 | 1.82 [1.70, 1.94] | — | -1.42 |
-| Baichuan-Omni-1.5 | Race | African American | 22 | 1.94 [1.78, 2.11] | +0.12 [-0.08, +0.33] | -1.43 |
-| Baichuan-Omni-1.5 | Race | Asian | 7 | 1.96 [1.76, 2.15] | +0.14 [-0.10, +0.36] | -1.42 |
+| Baichuan-Omni-1.5 | Race | African American | 22 | 1.94 [1.77, 2.11] | +0.12 [-0.09, +0.33], p=0.2547 | -1.43 |
+| Baichuan-Omni-1.5 | Race | Asian | 7 | 1.96 [1.76, 2.17] | +0.14 [-0.10, +0.38], p=0.2525 | -1.42 |
+
+Holm correction over the 20 group differences: smallest adjusted p = 0.0010; differences significant at 0.05 after correction: 1
+

@@ -11,7 +11,7 @@ One colour meaning across every figure:
 Models are told apart by line style / marker, never by extra hues.
 
   fig1_concept.pdf   the question and the answer (schematic)
-  fig2_gap.pdf       the AV gap split into perception and combination, per model and dataset
+  fig2_gap.pdf       the AV gap split into perception and combination (calibrated answers), per model and dataset
   fig3_tests.pdf     combination under three tests: AV gain, conflicting cues, degraded face
   fig4_where.pdf     where the perception part lies: voice vs face, and per emotion
 """
@@ -106,7 +106,7 @@ def fig1():
 
 # ---------------------------------------------------------------- figure 2: gap decomposition
 def fig2():
-    d = pd.read_csv(RES / "analysis_decomposition.csv")
+    d = pd.read_csv(RES / "analysis_decomposition_calibrated.csv")
     d["model"] = d["model"].replace({"Qwen2.5-Omni-7B": "Qwen2.5-Omni"})
     sets = ["CREMA-D", "RAVDESS", "EmotionTalk"]
     num = lambda t: [float(x) for x in re.findall(r"-?\d+\.\d+(?:e-?\d+)?", t)]
@@ -128,8 +128,10 @@ def fig2():
         ax.set_xticks(x, [SHORT[m] for m in MODELS], fontsize=12.5)
         ax.tick_params(axis="x", length=0)
         ax.set_title(ds, pad=8)
-        ax.set_ylim(-2.3, 6.0)
+        ax.set_ylim(-0.65, 1.95)
     axes[0].set_ylabel("Bits per vote\n(people's audio-visual votes)")
+    for ax in axes:
+        ax.set_yticks([-0.5, 0, 0.5, 1.0, 1.5])
     fig.legend(handles=[Patch(fc=MODEL_FILL, ec="black", lw=1.5, label="Perception part  ($H-R$)"),
                         Patch(fc=RULE_FILL, ec="black", lw=1.5, label="Combination part  ($R-M$)"),
                         Line2D([], [], marker="D", ls="", color=PEOPLE, mec="white", ms=9, label="Total gap  ($H-M$)")],
@@ -208,8 +210,8 @@ def fig3():
 # ---------------------------------------------------------------- figure 4: where the perception part lies
 def fig4():
     from matplotlib.colors import LinearSegmentedColormap
-    vf = pd.read_csv(RES / "analysis_extra_voiceface.csv")
-    em = pd.read_csv(RES / "analysis_extra_emotion.csv")
+    vf = pd.read_csv(RES / "analysis_extra_calibrated_voiceface.csv")
+    em = pd.read_csv(RES / "analysis_extra_calibrated_emotion.csv")
     sets = ["CREMA-D", "RAVDESS", "EmotionTalk"]
     abbrev = {"Qwen2.5-Omni": "Qwen2.5", "MiniCPM-o 4.5": "MiniCPM 4.5", "MiniCPM-o 2.6": "MiniCPM 2.6",
               "Baichuan-Omni-1.5": "Baichuan"}
@@ -228,8 +230,8 @@ def fig4():
         y += 0.8
     a.set_yticks(ypos, labels, fontsize=14); a.set_ylim(ypos[-1] + 0.7, -1.4); a.tick_params(axis="y", length=0)
     for k, ds in enumerate(sets):
-        a.text(0.08, ypos[4 * k] - 0.62, ds, ha="left", va="bottom", fontsize=15, weight="bold")
-    a.set_xlim(0, 6.6); a.set_xticks([0, 2, 4, 6]); a.set_xlabel("Perception part (bits per vote)")
+        a.text(0.03, ypos[4 * k] - 0.62, ds, ha="left", va="bottom", fontsize=15, weight="bold")
+    a.set_xlim(0, 1.95); a.set_xticks([0, 0.5, 1.0, 1.5]); a.set_xlabel("Perception part (bits per vote)")
     a.set_title("(a) Voice or face?", loc="left", pad=8)
     a.legend(handles=[Patch(fc=PAL["red_1"], ec="black", hatch="///", label="from the voice"),
                       Patch(fc=MODEL_FILL, ec="black", label="from the face")],
@@ -249,13 +251,13 @@ def fig4():
             x += gap
         xs.append(x); x += 1
     cmap = LinearSegmentedColormap.from_list("perc", ["#FFFFFF", PAL["red_1"], PAL["red_2"], MODEL])
-    vmax = 8.0
+    vmax = 3.4
     for j, m in enumerate(MODELS):
         for (ds, e), xx in zip(cols, xs):
             v = em[(em["model"] == m) & (em["dataset"] == ds) & (em["emotion"] == e)]["perception"].iloc[0]
             b.add_patch(plt.Rectangle((xx, j), 1, 1, fc=cmap(max(v, 0) / vmax), ec="white", lw=1.5))
             b.text(xx + 0.5, j + 0.5, f"{v:.1f}", ha="center", va="center", fontsize=11.5,
-                   color="white" if v > 6.5 else PAL["ink"])
+                   color="white" if v > 2.6 else PAL["ink"])
     short_e = {"Disgusted": "Disgust", "Fearful": "Fear", "Surprised": "Surpr.", "Angry": "Anger", "Neutral": "Neutral"}
     b.set_xlim(-0.1, x + 0.1); b.set_ylim(len(MODELS), -0.6)
     b.set_xticks([xx + 0.5 for xx in xs], [short_e.get(e, e) for _, e in cols], rotation=55, ha="right", fontsize=14)

@@ -81,6 +81,8 @@ def main():
     ap.add_argument("--ft", type=Path, default=None, help="optional: perception-only fine-tuned run on the test clips")
     ap.add_argument("--model-name", required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--shuffle-targets", action="store_true",
+                    help="control: permute the human vote targets across training (and validation) clips before fitting")
     a = ap.parse_args()
 
     if a.dataset == "crema":
@@ -116,6 +118,12 @@ def main():
             continue
         T = H / H.sum(1, keepdims=True)
         te = idx["test"]
+        if a.shuffle_targets:  # probe-capacity control: same features, targets detached from the clips
+            r = np.random.default_rng(0)
+            H, T = H.copy(), T.copy()
+            for s_ in ["train", "val"]:
+                i = idx[s_]; j = r.permutation(i)
+                H[i], T[i] = H[j], T[j]
         B = ai.Boot(group_of.reindex(clips[te]).to_numpy(), 1000)
         Zs = zs.xs(md, level="mode").reindex(clips).to_numpy()
         rows = {"base rates (training clips)": np.tile(H[idx["train"]].sum(0) / H[idx["train"]].sum(), (len(te), 1)),

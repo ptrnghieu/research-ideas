@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 import analyze_integration as ai
-from training_free import ll
+from training_free import calib_apply, calib_fit, ll
 
 HERE = Path(__file__).parent
 DATA = HERE.parent / "data"
@@ -32,13 +32,26 @@ VOTES = {"crema": DATA / "human_votes.csv", "et": DATA / "emotiontalk_votes.csv"
 NAME = {"crema": "CREMA-D", "et": "EmotionTalk", "ravdess": "RAVDESS"}
 
 
-def decompose(dataset, paths):
+def calibrate_crossfit(gcodes, folds, model, human):
+    """Temperature + per-emotion bias for each condition, fitted on the other folds' clips (training_free.calib_fit)."""
+    out = {m: np.zeros_like(model[m]) for m in ai.MODES}
+    for k in range(folds.max() + 1):
+        test = folds[gcodes] == k
+        for m in ai.MODES:
+            th = calib_fit(model[m][~test], human[m][~test])
+            out[m][test] = calib_apply(model[m][test], th)
+    return out
+
+
+def decompose(dataset, paths, calibrated=False, floor=None):
     clips, model, human, groups, _, _ = ai.load(dataset, [Path(p) for p in paths], VOTES[dataset], "standard")
     hp = {m: human[m] / human[m].sum(1, keepdims=True) for m in ai.MODES}
     hA, hV = ai.smooth(human["A"]), ai.smooth(human["V"])
     gcodes, guniq = pd.factorize(groups)
     folds = np.random.default_rng(1).permutation(len(guniq)) % 5
     clip = lambda p: np.clip(p, 1e-4, 1) / np.clip(p, 1e-4, 1).sum(1, keepdims=True)
+    if calibrated:
+        model = calibrate_crossfit(gcodes, folds, model, human)
     H = ll(human["AV"], ai.crossfit(gcodes, folds, (hA, hV, hp["AV"]), (hA, hV)))
     R = ll(human["AV"], ai.crossfit(gcodes, folds, (hA, hV, hp["AV"]), (clip(model["A"]), clip(model["V"]))))
     M = ll(human["AV"], model["AV"])
@@ -49,8 +62,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="append", required=True, help='"model name|dataset|path1,path2"')
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--calibrated", action="store_true",
+                    help="calibrate the model's A, V and AV answers (temperature + per-emotion bias, cross-fitted) first")
     a = ap.parse_args()
-    L = ["# Perception vs combination, in one unit: log-likelihood of people's AV votes (bits per vote)", "",
+    L = ["# Perception vs combination, in one unit: log-likelihood of people's AV votes (bits per vote)"
+         + (" — calibrated model answers" if a.calibrated else ""), "",
          "H = human rule on people's A and V votes; R = human rule on the model's A and V answers; M = the model's AV answer. "
          "Perception part = H − R; combination part = R − M (negative = the model's own combination beats the human rule "
          "applied to its cues). Human rule cross-fitted (5 folds). 95% intervals: cluster bootstrap.", "",
@@ -59,7 +75,7 @@ def main():
     rows = []
     for spec in a.run:
         name, ds, paths = spec.split("|")
-        B, H, R, M, n = decompose(ds, paths.split(","))
+        B, H, R, M, n = decompose(ds, paths.split(","), calibrated=a.calibrated)
         share = (H - R).mean() / (H - M).mean()
         L.append(f"| {name} | {NAME[ds]} | {n} | {ai.f(B.ci_mean(H))} | {ai.f(B.ci_mean(R))} | {ai.f(B.ci_mean(M))} | "
                  f"{ai.f(B.ci_mean(H - M))} | {ai.f(B.ci_mean(H - R))} | {ai.f(B.ci_mean(R - M))} | {share:.0%} |")
