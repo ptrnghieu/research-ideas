@@ -235,6 +235,26 @@ independent half of the raters nearly agree, however, the models remain 1.3--2.1
 at high acting intensity people's accuracy rises far more than the models'. The failure is not confined to ambiguous
 clips.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig4_where.pdf}
+\caption{Where the perception component lies. (a)~The perception component split between the voice (hatched) and the
+face (solid), by replacing people's judgement of only one cue with the model's (symmetric split, so the two parts add up
+to the total). The face accounts for the larger share in 11 of 12 model--dataset pairs. (b)~Perception component by
+emotion (intended emotion for the acted datasets, people's final label for EmotionTalk); darker cells mark larger losses.}
+\label{fig:where}
+\end{figure*}
+
+\textbf{Which cue, which emotion, which speaker?} To locate the perception component more precisely, we replace
+people's judgement of only one cue with the model's (Fig.~\ref{fig:where}a). For every model and dataset except
+Baichuan-Omni-1.5 on EmotionTalk, the face contributes more than the voice, often by a wide margin; this agrees with the
+probes below, in which facial information is the less readily available of the two. Across emotions
+(Fig.~\ref{fig:where}b), the loss is smallest for neutral expressions and, for most models, for happiness, and largest
+for anger, disgust, fear and surprise. Only on neutral EmotionTalk clips, where the models' single-cue judgements already
+match people's, does the small remaining gap stem from combination. Finally, on CREMA-D the perception component does not
+differ reliably with the speaker's sex, age group or race for three of the four models; the exception is MiniCPM-o~2.6,
+whose loss is larger for female speakers (+0.58 bits per vote, 95\% interval [0.31, 0.86]; one of 28 comparisons).
+
 \textbf{The information is present but unused.} Linear probes trained on Qwen2.5-Omni's frozen representations predict
 held-out actors' audio-visual votes almost at the human ceiling from the final layer at the answer position (probe
 $-1.56$, model $-3.28$, human ceiling $-1.47$ bits per vote). Voice information is already complete in the audio

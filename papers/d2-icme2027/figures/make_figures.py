@@ -13,6 +13,7 @@ Models are told apart by line style / marker, never by extra hues.
   fig1_concept.pdf   the question and the answer (schematic)
   fig2_gap.pdf       the AV gap split into perception and combination, per model and dataset
   fig3_tests.pdf     combination under three tests: AV gain, conflicting cues, degraded face
+  fig4_where.pdf     where the perception part lies: voice vs face, and per emotion
 """
 
 import re
@@ -204,6 +205,71 @@ def fig3():
     save(fig, "fig3_tests")
 
 
+# ---------------------------------------------------------------- figure 4: where the perception part lies
+def fig4():
+    from matplotlib.colors import LinearSegmentedColormap
+    vf = pd.read_csv(RES / "analysis_extra_voiceface.csv")
+    em = pd.read_csv(RES / "analysis_extra_emotion.csv")
+    sets = ["CREMA-D", "RAVDESS", "EmotionTalk"]
+    abbrev = {"Qwen2.5-Omni": "Qwen2.5", "MiniCPM-o 4.5": "MiniCPM 4.5", "MiniCPM-o 2.6": "MiniCPM 2.6",
+              "Baichuan-Omni-1.5": "Baichuan"}
+    fig = plt.figure(figsize=(14.5, 5.2))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.0, 2.35], wspace=0.22)
+    a = fig.add_subplot(gs[0])
+
+    # (a) voice vs face: stacked horizontal bars, grouped by dataset
+    ypos, labels, y = [], [], 0
+    for ds in sets:
+        for m in MODELS:
+            r = vf[(vf["model"] == m) & (vf["dataset"] == ds)].iloc[0]
+            a.barh(y, r["voice"], color=PAL["red_1"], edgecolor="black", lw=1.3, hatch="///", height=0.78, zorder=2)
+            a.barh(y, r["face"], left=r["voice"], color=MODEL_FILL, edgecolor="black", lw=1.3, height=0.78, zorder=2)
+            ypos.append(y); labels.append(abbrev[m]); y += 1
+        y += 0.8
+    a.set_yticks(ypos, labels, fontsize=14); a.set_ylim(ypos[-1] + 0.7, -1.4); a.tick_params(axis="y", length=0)
+    for k, ds in enumerate(sets):
+        a.text(0.08, ypos[4 * k] - 0.62, ds, ha="left", va="bottom", fontsize=15, weight="bold")
+    a.set_xlim(0, 6.6); a.set_xticks([0, 2, 4, 6]); a.set_xlabel("Perception part (bits per vote)")
+    a.set_title("(a) Voice or face?", loc="left", pad=8)
+    a.legend(handles=[Patch(fc=PAL["red_1"], ec="black", hatch="///", label="from the voice"),
+                      Patch(fc=MODEL_FILL, ec="black", label="from the face")],
+             loc="lower right", fontsize=13, handlelength=1.3, borderaxespad=0.1, handletextpad=0.5)
+
+    # (b) per emotion: heatmap of the perception part, one block of columns per dataset
+    b = fig.add_subplot(gs[1])
+    cols, col_ds = [], []
+    for ds in sets:
+        order = ["Anger", "Angry", "Disgust", "Disgusted", "Fear", "Fearful", "Happy", "Neutral", "Calm", "Sad", "Surprised"]
+        for e in sorted(em[em["dataset"] == ds]["emotion"].drop_duplicates(), key=order.index):
+            cols.append((ds, e)); col_ds.append(ds)
+    gap = 0.6
+    xs, x = [], 0.0
+    for i, (ds, e) in enumerate(cols):
+        if i and col_ds[i] != col_ds[i - 1]:
+            x += gap
+        xs.append(x); x += 1
+    cmap = LinearSegmentedColormap.from_list("perc", ["#FFFFFF", PAL["red_1"], PAL["red_2"], MODEL])
+    vmax = 8.0
+    for j, m in enumerate(MODELS):
+        for (ds, e), xx in zip(cols, xs):
+            v = em[(em["model"] == m) & (em["dataset"] == ds) & (em["emotion"] == e)]["perception"].iloc[0]
+            b.add_patch(plt.Rectangle((xx, j), 1, 1, fc=cmap(max(v, 0) / vmax), ec="white", lw=1.5))
+            b.text(xx + 0.5, j + 0.5, f"{v:.1f}", ha="center", va="center", fontsize=11.5,
+                   color="white" if v > 6.5 else PAL["ink"])
+    short_e = {"Disgusted": "Disgust", "Fearful": "Fear", "Surprised": "Surpr.", "Angry": "Anger", "Neutral": "Neutral"}
+    b.set_xlim(-0.1, x + 0.1); b.set_ylim(len(MODELS), -0.6)
+    b.set_xticks([xx + 0.5 for xx in xs], [short_e.get(e, e) for _, e in cols], rotation=55, ha="right", fontsize=14)
+    b.set_yticks([j + 0.5 for j in range(len(MODELS))], [abbrev[m] for m in MODELS], fontsize=14)
+    b.tick_params(length=0)
+    for s_ in b.spines.values():
+        s_.set_visible(False)
+    for ds in sets:
+        idx = [i for i, d in enumerate(col_ds) if d == ds]
+        b.text((xs[idx[0]] + xs[idx[-1]] + 1) / 2, -0.28, ds, ha="center", va="center", fontsize=15, weight="bold")
+    b.set_title("(b) Perception part by emotion", loc="left", pad=8)
+    save(fig, "fig4_where")
+
+
 if __name__ == "__main__":
-    fig1(); fig2(); fig3()
+    fig1(); fig2(); fig3(); fig4()
     print("written:", sorted(p.name for p in HERE.glob("fig*.pdf")))
