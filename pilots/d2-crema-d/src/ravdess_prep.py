@@ -61,8 +61,9 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     tmp.mkdir(parents=True, exist_ok=True)
 
-    z = download("Audio_Speech_Actors_01-24.zip", tmp / "audio.zip")
-    with zipfile.ZipFile(z) as zf:
+    if len(list(a.out.glob("*_A.wav"))) < 1440:  # skip on a restart once all voice-only files exist
+      z = download("Audio_Speech_Actors_01-24.zip", tmp / "audio.zip")
+      with zipfile.ZipFile(z) as zf:
         for m in zf.namelist():
             p = Path(m)
             if p.suffix == ".wav" and p.name.startswith("03-01-"):
@@ -72,7 +73,7 @@ def main():
                     src.write_bytes(zf.read(m))
                     run(["ffmpeg", "-y", "-i", str(src), "-ar", "16000", "-ac", "1", str(dst)])
                     src.unlink()
-    z.unlink()
+      z.unlink()
     print("audio done:", len(list(a.out.glob("*_A.wav"))), flush=True)
 
     scale = ["-vf", "scale=640:-2", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
