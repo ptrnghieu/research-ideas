@@ -1,14 +1,16 @@
-% ICME 2027 submission draft (double-blind). Numbers marked \pend{} wait for the round-3 runs.
+% ICME 2027 submission draft (double-blind).
 % Sources of every number: pilots/d2-crema-d/results/ (see comments next to each number group).
 \documentclass[conference]{IEEEtran}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
-\usepackage{xcolor}
+\usepackage[table]{xcolor}
 \usepackage{url}
-\newcommand{\pend}[1]{\textcolor{red}{[#1]}}   % pending result or decision
 \newcommand{\note}[1]{\textcolor{blue}{[#1]}}  % note to the authors, remove before submission
+\definecolor{peopleblue}{HTML}{0F4D92}
+\definecolor{rowtint}{HTML}{F6CFCB}
+\newcommand{\cond}[1]{\textup{\textsc{#1}}}
 
 \begin{document}
 
@@ -18,173 +20,162 @@
 
 % ------------------------------------------------------------------ abstract
 \begin{abstract}
-Omni-modal models are increasingly used to read emotion from voice and face, but where do their judgements part from
-people's? We compare five omni-modal models with human vote distributions collected separately for voice-only,
-face-only and audio-visual presentations of the same clips, on acted (CREMA-D, RAVDESS) and conversational
-(EmotionTalk) speech. Models diverge from people in every condition, and most show the opposite uncertainty pattern:
-people become more certain when the face is added to the voice, models do not. Splitting the audio-visual gap into a
-perception and a combination part in one unit shows, for every model and dataset, that replacing a model's single-cue
-judgements with people's closes the whole gap, while its own way of combining never adds to it. On acted speech with
-neutral sentences, models even combine like people, also when voice and face conflict. A degraded face is read as a calm
-face rather than as missing evidence, and the information people use is linearly decodable where the model answers, yet
-unused. Fine-tuning on single-cue clips only, with frozen
-encoders, improves audio-visual judgements by 0.36 bits per vote over calibration without audio-visual training, while a
-shuffled-label control does not.
+Omni-modal models are increasingly asked to judge emotion from a speaker's voice and face, yet it is unclear where their
+judgements depart from human ones. We compare four omni-modal models with human vote distributions collected separately
+for voice-only, face-only and audio-visual presentations of the same clips, on acted (CREMA-D, RAVDESS) and
+conversational (EmotionTalk) speech. Every model diverges from people in every condition. To locate the divergence, we
+decompose the audio-visual gap into a perception and a combination component measured in the same unit. Across all
+models and datasets, the gap is explained by how each cue is perceived on its own; the way models combine their
+single-cue judgements never adds to it, and on CREMA-D it closely matches the rule people follow, including when voice
+and face conflict. Probing shows that the information people rely on is linearly decodable from the model, yet unused.
+Finally, fine-tuning on single-cue clips alone, with frozen encoders, improves audio-visual judgements that were never
+trained, while a shuffled-label control does not. Human-like audio-visual emotion judgement is limited by perception,
+not by fusion.
 \end{abstract}
 
 \begin{IEEEkeywords}
-multimodal emotion recognition, omni-modal language models, human label variation, cue combination, audio-visual perception
+multimodal emotion recognition, omni-modal language models, human label variation, cue combination
 \end{IEEEkeywords}
 
 % ------------------------------------------------------------------ 1 introduction
 \section{Introduction}
-Omni-modal large language models (LLMs) take audio, video and text in one model and are increasingly asked to judge
-how a speaker feels \cite{xu2025qwen25omni,xu2025qwen3omni,cheng2024emotionllama}. Emotion judgements are subjective:
-listeners disagree, and how much they disagree depends on which cues they receive. People judging a voice alone are less
-certain than people who also see the face, and they combine the two cues in a systematic way
-\cite{degelder2000perception,collignon2008audiovisual}. Benchmarks that score a model against one majority label discard
-this structure \cite{plank2022problem}.
+Omni-modal large language models (LLMs) process audio, video and text within a single model and are increasingly
+used to judge how a speaker feels \cite{xu2025qwen25omni,xu2025qwen3omni,cheng2024emotionllama}. Emotion judgements,
+however, are subjective: listeners disagree, and the extent of their disagreement depends on the cues available. People
+who only hear a voice are less certain than people who also see the face, and they combine the two cues in a systematic,
+reliability-dependent way \cite{degelder2000perception,collignon2008audiovisual}. Benchmarks that score a model against
+a single majority label discard this structure \cite{plank2022problem}, and with it the means to ask \emph{why} a model
+disagrees with people.
 
-We ask a sharper question than ``how accurate is the model'': \emph{when an omni-modal model reads emotion from voice and
-face, where does it part from people, in perceiving each cue or in combining them?} The two answers call for different
-remedies: better single-cue perception, or a better fusion. To answer it we use datasets in which the \emph{same clips}
-were rated by independent groups of people in three conditions (voice-only A, face-only V, audio-visual AV), and compare
-the model's answer distribution in each condition with the human vote distribution of that condition.
+We pose a more specific question than accuracy: \emph{when an omni-modal model judges emotion from voice and face, does
+it depart from people in perceiving each cue, or in combining them?} The distinction matters, because the two answers
+call for different remedies---better single-cue perception or better fusion. We answer it with datasets in which the
+\emph{same clips} were rated by independent groups of people under three conditions: voice only (\cond{a}), face only
+(\cond{v}) and both (\cond{av}). Each condition provides a human vote distribution against which the model's answer
+distribution can be scored (Fig.~\ref{fig:concept}).
 
-Our findings point to perception. Across models, single-cue judgements are far from people's, on acted speech worse
-than guessing the human base rates, with emotion blind spots and, for most models, a reversed uncertainty pattern.
-Measured in one unit, the whole audio-visual gap is accounted for by the single-cue judgements: applying the rule that
-describes people's audio-visual votes to a model's own single-cue judgements predicts people \emph{worse} than the
-model's own audio-visual answer. On CREMA-D the models even combine in the same way as people, also when voice and
-face conflict; when one cue is degraded the failure lies in perceiving the degradation, not in reweighting. A linear
-read-out of the final layer recovers most of what people use, so the information is present but not used. Finally, training only on
-voice-only and face-only clips improves the never-trained audio-visual judgement, and a shuffled-label control rules out
-that this reflects answer format or label frequencies.
+The answer is consistent: perception. Single-cue judgements are far from people's, and on acted speech often less
+informative than the human base rates. When the gap on audio-visual clips is decomposed in a single unit, the model's
+single-cue judgements account for all of it, while its own way of combining them partly compensates. On CREMA-D the
+models even combine as people do, also under conflicting cues. When a cue is degraded, the failure again lies in
+perceiving the degradation rather than in reweighting. A linear read-out of the model's final layer recovers most of what
+people use, and training on single-cue clips alone improves the audio-visual judgement, which a shuffled-label control
+does not.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig1_concept.pdf}
-\caption{The question. Independent groups of people judged the same clips from the voice only, the face only and both;
-their vote distributions are the reference at each stage. Where does a model's audio-visual judgement part from
-people's: in its single-cue judgements (perception) or in how it combines them? Our answer: perception.}
+\caption{The diagnostic question. Independent groups of people judged the same clips from the voice, the face, and both;
+their vote distributions provide a reference at every stage. A model's audio-visual judgement may depart from people's
+in its single-cue judgements (perception, red) or in how it combines them (green). We find that the gap arises in
+perception.}
 \label{fig:concept}
 \end{figure}
 
-\textbf{Contributions.} (1) A human-referenced diagnostic for audio-visual emotion in omni-modal models: per-condition
-vote distributions as the reference, noise ceilings, and a noise-matched cue-combination analysis that splits the
-model--human gap into perception and combination in one unit. (2) Evidence across models and three datasets that the
-gap lies in single-cue perception, with three tests of combination (natural, conflicting and degraded cues) and probing
-of the models' representations. (3) A causal test: perception-only fine-tuning with frozen encoders transfers to
-audio-visual judgements, with seed replication and a shuffled-label control.
+\textbf{Contributions.} (1)~A human-referenced diagnostic for audio-visual emotion perception that uses per-condition
+vote distributions and decomposes the model--human gap into perception and combination in one unit. (2)~Evidence across
+four models and three datasets that the gap lies in single-cue perception, supported by three tests of combination
+(natural, conflicting and degraded cues) and by probing. (3)~A causal test: perception-only fine-tuning with frozen
+encoders transfers to audio-visual judgements, replicated across seeds and contrasted with a shuffled-label control.
 
 % ------------------------------------------------------------------ 2 related work
 \section{Related Work}
-\textbf{Emotion in multimodal LLMs.} Instruction-tuned multimodal models now report strong emotion recognition
+\textbf{Emotion in multimodal LLMs.} Instruction-tuned multimodal models report strong emotion recognition
 \cite{cheng2024emotionllama}, and omni-modal models process voice and face jointly
-\cite{xu2025qwen25omni,xu2025qwen3omni,li2025baichuanomni15,yao2024minicpmv}. Evaluation is almost always against a
-single label per clip; why a model fails, and in which modality, is rarely isolated. Audio-language models are known to
-under-use prosody that their encoders represent \cite{peng2026represented}.
+\cite{xu2025qwen25omni,xu2025qwen3omni,li2025baichuanomni15,yao2024minicpmv}. They are almost always evaluated against a
+single label per clip, which leaves open why and in which modality a model fails. Audio-language models are known to
+under-use prosodic information that their encoders represent \cite{peng2026represented}; we examine the audio-visual
+counterpart.
 
-\textbf{Human label variation.} Disagreement among annotators carries signal \cite{plank2022problem}. For emotion, LLMs
-reproduce majority labels better than the spread of human judgements \cite{inoshita2026labels}, speech LLMs have been
-benchmarked against vote distributions \cite{zhang2026voxemo}, and training on ambiguous labels has been explored
-\cite{wu2026shala}. These studies use one presentation condition; we use per-condition distributions to separate where
-the divergence arises.
+\textbf{Human label variation.} Annotator disagreement carries signal rather than noise \cite{plank2022problem}. For
+emotion, LLMs reproduce majority labels better than the spread of human judgements \cite{inoshita2026labels}, speech
+LLMs have been evaluated against vote distributions \cite{zhang2026voxemo}, and training on ambiguous labels has been
+explored \cite{wu2026shala}. These studies consider a single presentation condition; per-condition distributions allow
+us to locate where the divergence arises.
 
-\textbf{Cue combination.} Human perception combines cues by their reliability \cite{ernst2002humans}, and audio-visual
+\textbf{Cue combination.} Human observers weight cues by their reliability \cite{ernst2002humans}, and audio-visual
 emotion perception follows the same principle \cite{collignon2008audiovisual}. Recent work asks whether vision-language
-models combine text and image evidence like (biased) Bayesian or ideal observers \cite{barua2026biased,rm2026illusion}.
-They compare models with an \emph{ideal} observer on image and text; we compare them with \emph{people} on voice and face,
-a subjective task where the reference must be measured.
+models combine image and text evidence like ideal or biased Bayesian observers \cite{barua2026biased,rm2026illusion}.
+Rather than an ideal observer, we compare models with measured human behaviour, as required for a subjective task.
 
 % ------------------------------------------------------------------ 3 data, models, read-out
 \section{Data, Models and Read-out}
-\textbf{Datasets.} \emph{CREMA-D} \cite{cao2014cremad}: 7,442 clips from 91 actors (six emotions, 12 neutral-content
-sentences), each rated by about ten independent crowd raters per condition (A, V, AV; 2,443 raters in total). We use
-7,441 clips (one 62-s clip excluded). \emph{RAVDESS} \cite{livingstone2018ravdess}: 1,440 speech recordings from 24
-actors (eight emotions incl.\ calm and surprise, two intensities), each rated ten times per condition from the released
-raw responses. \emph{EmotionTalk} \cite{sun2025emotiontalk}: Mandarin conversational clips annotated by five annotators
-per condition (seven emotions); we use the official test split (1,929 clips, 84 dialogues, 4 speakers). The acted
-datasets control content (neutral sentences); EmotionTalk tests conversational speech.
+\textbf{Datasets.} \emph{CREMA-D} \cite{cao2014cremad} contains clips of 91 actors speaking 12 emotionally neutral
+sentences in six emotions, each rated by about ten crowd raters per condition; we use 7,441 clips.
+\emph{RAVDESS} \cite{livingstone2018ravdess} contains 1,440 speech recordings of 24 actors in eight emotions, each rated
+ten times per condition. \emph{EmotionTalk} \cite{sun2025emotiontalk} contains Mandarin conversational clips annotated
+by five annotators per condition in seven emotions; we use the official test split (1,929 clips). The acted datasets
+control the verbal content; EmotionTalk tests natural conversation.
 
-\textbf{Models.} Qwen2.5-Omni-7B \cite{xu2025qwen25omni}, Qwen3-Omni-30B-A3B \cite{xu2025qwen3omni} \pend{results
-pending}, MiniCPM-o~4.5 \cite{minicpmo45card}, MiniCPM-o~2.6 \cite{minicpmo26card,yao2024minicpmv} and
-Baichuan-Omni-1.5 \cite{li2025baichuanomni15}, each run with its own published input recipe (frame rate,
-audio-visual interleaving, chat template, recommended system prompt; a neutral one for Baichuan-Omni-1.5).
+\textbf{Models.} We study Qwen2.5-Omni-7B \cite{xu2025qwen25omni}, MiniCPM-o~4.5 \cite{minicpmo45card}, MiniCPM-o~2.6
+\cite{minicpmo26card,yao2024minicpmv} and Baichuan-Omni-1.5 \cite{li2025baichuanomni15}, each with its published input
+recipe (frame rate, audio-visual interleaving, chat template and system prompt).
 
-\textbf{Read-out.} Each clip is presented with the emotion options as letters (A--F/G/H) and the instruction to answer
-with a letter. We read the model's probability distribution over the option letters at the first answer token (mean letter
-mass $\geq 0.74$ for every model and condition). This yields a distribution comparable to the human vote distribution, per
-clip and condition. Robustness: a second prompt asks to ignore the words; content-free inputs allow contextual
-calibration \cite{zhao2021calibrate}; on a 600-clip subset we compare with sampled one-word answers and stated
-percentages (Sec.~\ref{sec:robust}).
+\textbf{Read-out.} Each clip is presented with the emotion options labelled by letters, and the model is asked to answer
+with a letter. We take the model's probability distribution over the option letters at the first answer token, which
+holds most of the probability mass (on average at least 0.74 for every model and condition). This yields, for every clip
+and condition, a distribution directly comparable to the human vote distribution.
 
 % ------------------------------------------------------------------ 4 diagnostic framework
 \section{Diagnostic Framework}
 \label{sec:method}
-\textbf{Fit to people.} For a clip with human vote counts $c_k$ ($n=\sum_k c_k$) and model distribution $p$, the
-log-likelihood $\frac{1}{n}\sum_k c_k\log_2 p_k$ (bits per vote; probabilities floored at $10^{-3}$) is a proper score
-of how well $p$ predicts people. Two references bound it: human base rates (a model that ignores the clip) and one rater
-predicted from the others (leave-one-out, a human ceiling). We also report the Jensen--Shannon divergence (JSD) above a
-split-half human noise ceiling, and vote-matched entropies: the model's distribution is sampled with each clip's number
-of votes, so model and human uncertainty carry the same sampling noise. All intervals are 95\% cluster bootstraps over
-actors (CREMA-D, RAVDESS) or dialogues (EmotionTalk).
+\textbf{Fit to people.} For a clip with human vote counts $c_k$ ($n=\sum_k c_k$) and model distribution $p$, we score
+$\frac{1}{n}\sum_k c_k\log_2 p_k$, the log-likelihood of people's votes in bits per vote (probabilities floored at
+$10^{-3}$). Two references bracket this score: the human base rates, which ignore the clip, and each rater predicted
+from the remaining raters, a human ceiling. We complement it with the Jensen--Shannon divergence (JSD) above a
+split-half noise ceiling and with vote-matched entropies, which give model and human distributions the same sampling
+noise. Intervals are 95\% cluster bootstraps over actors or dialogues.
 
-\textbf{Audio-visual gain.} People are often \emph{more certain} with both cues than with the better single cue. The
-\emph{AV-gain share} is the fraction of clips where the AV entropy falls below the smaller of the A and V entropies.
+\textbf{The human combination rule.} We describe how an observer forms its \cond{av} judgement from its single-cue
+judgements by log-linear pooling, $\log p_{AV} \propto w_A \log p_A + w_V \log p_V + b$, fitted to people's votes with
+five-fold cross-fitting over actors. Applied to a model's own $p_A$ and $p_V$, this \emph{human rule} predicts the
+judgement that a human-like combiner would reach \emph{with the model's perception}. The JSD between this prediction and
+the model's actual \cond{av} answer, relative to the same quantity for people, measures whether the model combines
+\emph{like} people.
 
-\textbf{Combination given one's own cues.} We describe how an observer forms its AV distribution from its A and V
-distributions by log-linear pooling, $\log p_{AV}\propto w_A\log p_A + w_V\log p_V + b$, fitted on people's votes
-(5-fold cross-fitting over actors). Applying this \emph{human rule} to the model's own $p_A, p_V$ predicts the AV answer a
-human-like combiner would give \emph{with the model's perception}. The integration discrepancy is
-$\mathrm{JSD}(p_{AV}, \mathrm{rule}(p_A,p_V))$ with vote-matched samples, compared with the same quantity for people
-(the floor set by sampling noise and by what the rule misses). The excess over the human floor splits into \emph{wrong
-weights} (human rule versus the model's own best rule) and \emph{non-integration} (the model's own rule versus the human
-floor). If the excess is small, the model's divergence from people must come from its single-cue judgements. Applying
-the human rule to the model's single-cue answers also tells whether a missing AV gain is inherited from them.
-
-\textbf{Perception versus combination in one unit.} The discrepancy above asks whether a model combines \emph{like}
-people; to ask where the gap to people \emph{comes from}, we score three predictors of people's AV votes by
-log-likelihood: $H$, the human rule applied to people's own A and V votes (cross-fitted); $R$, the human rule applied to
-the model's A and V answers; and $M$, the model's actual AV answer. The gap $H-M$ splits exactly into a perception part
-$H-R$ (what is lost by the model's single-cue judgements) and a combination part $R-M$ (what is lost by the model's own
-combination; negative when it does better than the human rule on its cues).
+\textbf{Perception versus combination in one unit.} To ask where the gap to people \emph{comes from}, we score three
+predictors of people's \cond{av} votes: $H$, the human rule applied to people's own \cond{a} and \cond{v} votes; $R$,
+the human rule applied to the model's \cond{a} and \cond{v} answers; and $M$, the model's actual \cond{av} answer. The
+gap $H-M$ splits exactly into a \emph{perception} component $H-R$, lost through the model's single-cue judgements, and a
+\emph{combination} component $R-M$, lost through the model's own way of combining them. A negative combination component
+means the model combines its cues better than the human rule would.
 
 % ------------------------------------------------------------------ 5 results
 \section{Results}
 
 \subsection{Models diverge from people in every condition}
-Table~\ref{tab:mismatch} gives the fit to people per condition. All models are far above the human noise ceiling in every
-condition. On the acted datasets every model predicts people's votes worse than the base rates in at least one
-single-cue condition, and on RAVDESS in every condition. In conversation the words help (Qwen2.5-Omni voice-only
-$-1.88$ vs.\ base rates $-2.24$), but all models stay far from the human reference. Blind spots are large: Qwen2.5-Omni
-gives Anger 0.04 on EmotionTalk face-only clips where people give 0.71; Baichuan-Omni-1.5 answers ``Neutral'' to 97\% of
-CREMA-D voice-only clips; MiniCPM-o~2.6 answers ``Neutral'' to 97--99\% of CREMA-D clips in every condition, even
-strongly acted ones (5--9\% correct vs.\ 55--80\% for people), although its letter mass is $\approx1$ and its
-free-text answers agree. People become more certain from voice-only to audio-visual (entropy falls by 0.30 bits on
-CREMA-D, 0.45 on RAVDESS) and are more certain with both cues than with the better single cue on 36--39\% of clips;
-three of four models become \emph{less} certain on CREMA-D and two on RAVDESS (MiniCPM-o~2.6 on RAVDESS is the
-exception), and models gain on 2--22\% of clips.
+Table~\ref{tab:mismatch} reports the fit to people. Every model lies far below the human ceiling in every condition. On
+the acted datasets each model predicts people's votes worse than the base rates in at least one single-cue condition, and
+on RAVDESS in all of them. Conversational speech is easier, as the words carry part of the emotion, yet all models remain
+far from the human reference. The errors are systematic rather than diffuse: Baichuan-Omni-1.5 answers ``Neutral'' to
+nearly all CREMA-D voice-only clips, and MiniCPM-o~2.6 does so in every CREMA-D condition, even for strongly acted clips.
+
+Models also depart from people in \emph{how certain} they are. People become more certain when the face is added to the
+voice, and on more than a third of acted clips they are more certain with both cues than with the better single cue.
+Most models show the opposite pattern on CREMA-D: their audio-visual answers are less certain than their voice-only
+ones, and they gain certainty from the second cue on only 2--22\% of clips.
 
 \begin{table*}[t]
 \centering
-\caption{Fit to people per condition: log-likelihood of human votes (bits per vote, higher is better), standard prompt.
-95\% intervals in the supplement. Qwen3-Omni \pend{}.}
+\caption{Fit to people in each condition: log-likelihood of human votes (bits per vote; higher is better). Base
+rates ignore the clip; the human ceiling predicts each rater from the remaining raters. Shaded cells fall below the
+base rates.}
 \label{tab:mismatch}
 \small
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{l ccc c ccc c ccc}
 \toprule
- & \multicolumn{3}{c}{CREMA-D (acted, 7,441 clips)} && \multicolumn{3}{c}{RAVDESS (acted, 1,440)} && \multicolumn{3}{c}{EmotionTalk (conversation, 1,929)} \\
+ & \multicolumn{3}{c}{CREMA-D (acted)} && \multicolumn{3}{c}{RAVDESS (acted)} && \multicolumn{3}{c}{EmotionTalk (conversational)} \\
 \cmidrule{2-4}\cmidrule{6-8}\cmidrule{10-12}
- & A & V & AV && A & V & AV && A & V & AV \\
+ & \cond{a} & \cond{v} & \cond{av} && \cond{a} & \cond{v} & \cond{av} && \cond{a} & \cond{v} & \cond{av} \\
 \midrule
 Base rates & $-2.27$ & $-2.53$ & $-2.53$ && $-2.97$ & $-2.97$ & $-2.99$ && $-2.24$ & $-2.29$ & $-2.43$ \\
-One human from the others & $-1.78$ & $-1.54$ & $-1.44$ && $-1.75$ & $-1.43$ & $-1.21$ && $-1.10$ & $-1.24$ & $-1.14$ \\
+Human ceiling & \textcolor{peopleblue}{$\mathbf{-1.78}$} & \textcolor{peopleblue}{$\mathbf{-1.54}$} & \textcolor{peopleblue}{$\mathbf{-1.44}$} && \textcolor{peopleblue}{$\mathbf{-1.75}$} & \textcolor{peopleblue}{$\mathbf{-1.43}$} & \textcolor{peopleblue}{$\mathbf{-1.21}$} && \textcolor{peopleblue}{$\mathbf{-1.10}$} & \textcolor{peopleblue}{$\mathbf{-1.24}$} & \textcolor{peopleblue}{$\mathbf{-1.14}$} \\
 \midrule
-Qwen2.5-Omni-7B & $-3.54$ & $-3.29$ & $-3.26$ && $-3.44$ & $-3.93$ & $-3.11$ && $-1.88$ & $-3.04$ & $-1.87$ \\
-MiniCPM-o 4.5 & $-4.37$ & $-3.79$ & $-3.90$ && $-5.11$ & $-4.20$ & $-4.55$ && $-2.36$ & $-3.06$ & $-1.97$ \\
-MiniCPM-o 2.6 & $-4.08$ & $-6.27$ & $-6.11$ && $-4.57$ & $-5.27$ & $-5.03$ && $-1.76$ & $-4.59$ & $-3.00$ \\
-Baichuan-Omni-1.5 & $-3.14$ & $-2.39$ & $-2.65$ && $-4.81$ & $-3.34$ & $-3.88$ && $-2.10$ & $-1.95$ & $-1.89$ \\
+Qwen2.5-Omni-7B & \cellcolor{rowtint}$-3.54$ & \cellcolor{rowtint}$-3.29$ & \cellcolor{rowtint}$-3.26$ && \cellcolor{rowtint}$-3.44$ & \cellcolor{rowtint}$-3.93$ & \cellcolor{rowtint}$-3.11$ && $-1.88$ & \cellcolor{rowtint}$-3.04$ & $-1.87$ \\
+MiniCPM-o 4.5 & \cellcolor{rowtint}$-4.37$ & \cellcolor{rowtint}$-3.79$ & \cellcolor{rowtint}$-3.90$ && \cellcolor{rowtint}$-5.11$ & \cellcolor{rowtint}$-4.20$ & \cellcolor{rowtint}$-4.55$ && \cellcolor{rowtint}$-2.36$ & \cellcolor{rowtint}$-3.06$ & $-1.97$ \\
+MiniCPM-o 2.6 & \cellcolor{rowtint}$-4.08$ & \cellcolor{rowtint}$-6.27$ & \cellcolor{rowtint}$-6.11$ && \cellcolor{rowtint}$-4.57$ & \cellcolor{rowtint}$-5.27$ & \cellcolor{rowtint}$-5.03$ && $-1.76$ & \cellcolor{rowtint}$-4.59$ & \cellcolor{rowtint}$-3.00$ \\
+Baichuan-Omni-1.5 & \cellcolor{rowtint}$-3.14$ & $-2.39$ & \cellcolor{rowtint}$-2.65$ && \cellcolor{rowtint}$-4.81$ & \cellcolor{rowtint}$-3.34$ & \cellcolor{rowtint}$-3.88$ && $-2.10$ & $-1.95$ & $-1.89$ \\
 \bottomrule
 \end{tabular}
 % sources: analysis_full.md, analysis_minicpm_crema.md, analysis_{minicpm26,baichuan}_crema.md, analysis_*_ravdess.md,
@@ -193,103 +184,99 @@ Baichuan-Omni-1.5 & $-3.14$ & $-2.39$ & $-2.65$ && $-4.81$ & $-3.34$ & $-3.88$ &
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/fig3_tests.pdf}
-\caption{Three tests of combination (CREMA-D). (a) Share of clips on which the AV answer is more certain than the better
-single cue: models (orange) vs.\ the human rule applied to the models' own single-cue answers (green); the missing gain
-is already missing in the single cues. (b) Conflicting voice and face (1,020 dubbed pairs): which cue's emotion wins,
-for the model, for the human rule on the model's own cues, and for the human rule on people's votes. (c) Blurring the
-face makes face-only answers more often ``Neutral'' (95\% intervals shaded). \pend{Qwen3-Omni.}}
+\includegraphics[width=0.92\textwidth]{figures/fig2_gap.pdf}
+\caption{Where the audio-visual gap comes from. The gap between people and each model, in log-likelihood of people's
+audio-visual votes, is split into a perception component ($H-R$, red) and a combination component ($R-M$, green);
+diamonds mark the total gap ($H-M$). In all twelve model--dataset pairs the perception component exceeds the total gap,
+and the combination component is negative. Error bars: 95\% cluster bootstrap intervals.}
+\label{fig:gap}
+\end{figure*}
+
+\subsection{The gap arises in perception, not in combination}
+\textbf{One unit.} Fig.~\ref{fig:gap} decomposes the audio-visual gap (Sec.~\ref{sec:method}). The picture is the same
+for every model and dataset: the perception component exceeds the entire gap, and the combination component is negative.
+Applying people's rule to a model's own single-cue judgements predicts people's audio-visual votes \emph{worse} than the
+model's actual answer. Combination is therefore not the source of the gap; if anything, the models' own combination
+partly compensates for their single-cue errors.
+
+\textbf{Do models combine like people?} On CREMA-D they do. The integration discrepancy of Qwen2.5-Omni, MiniCPM-o~4.5
+and Baichuan-Omni-1.5 exceeds the human floor by at most 0.02 bits (MiniCPM-o~2.6's collapsed answers leave the measure
+uninformative). Applying the human rule to the models' own single-cue answers also reproduces their low audio-visual gain
+(Fig.~\ref{fig:tests}a): the missing gain is inherited from the single cues. The conclusion holds for every pooling rule
+we tested. On RAVDESS and for MiniCPM-o~4.5 on EmotionTalk, the form of combination differs from people's, yet even
+there the combination component remains negative. The form of combination is human-like on CREMA-D; on no dataset is it
+the source of the gap.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig3_tests.pdf}
+\caption{Three tests of combination on CREMA-D. (a)~Share of clips on which the audio-visual answer is more certain than
+the better single cue. Applying the human rule to the models' own single-cue answers reproduces their low gain, far
+below people's. (b)~Conflicting voice and face (1,020 dubbed pairs): share of pairs in which the face's emotion wins. The
+models behave as the human rule predicts from their own cues, not from people's. (c)~Blurring the face makes face-only
+answers more often ``Neutral''; shading shows 95\% intervals.}
 \label{fig:tests}
 \end{figure*}
 
-\subsection{The gap comes from perception, not from combination}
-\textbf{One unit.} Fig.~\ref{fig:gap} splits the AV gap into its two parts (Sec.~\ref{sec:method}). For every model on
-every dataset, the perception part exceeds the whole gap (0.87--5.48 bits per vote), and the combination part is
-negative ($-0.30$ to $-1.74$): applying people's rule to a model's own single-cue judgements predicts people's AV votes
-worse than the model's actual AV answer. Combination is not where the gap comes from; the models' own combination
-partly compensates for their single-cue errors.
+\textbf{Conflicting cues.} To test combination where it matters most, we dubbed the voice of one emotion onto the face of
+another, keeping actor and sentence fixed. The human rule applied to each model's own single-cue answers predicts almost
+exactly how often the face prevails in the model's audio-visual answer (Fig.~\ref{fig:tests}b), and its fit is as good
+as on natural clips. Applied to people's single-cue votes, the same rule predicts the face to prevail far more often.
+The models resolve conflicts as people would, given what they perceive in each cue.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig2_gap.pdf}
-\caption{The AV gap to people split into a perception part ($H-R$, blue) and a combination part ($R-M$, orange), in
-log-likelihood of people's AV votes; the tick marks the total gap $H-M$. Perception exceeds the total in all 12 cells;
-combination is always negative. 95\% cluster bootstrap intervals. Qwen3-Omni \pend{}.}
-\label{fig:gap}
-\end{figure}
+\textbf{Degraded cues.} Adding noise to the voice makes voice-only answers less certain and shifts audio-visual answers
+towards the face, as a reliability-weighting observer would. Blurring the face has the opposite of the required effect:
+face-only answers become \emph{more} certain, increasingly ``Neutral'' (Fig.~\ref{fig:tests}c), and the audio-visual
+answer does not move towards the voice. The models read a degraded face as a calm face rather than as missing evidence,
+a failure of perception that no combination step can correct.
 
-\textbf{Does the form of combination match people's?} On CREMA-D, yes: the integration discrepancy exceeds the human
-floor (0.127 bits) by only 0.008 [0.002, 0.014] for Qwen2.5-Omni, 0.017 [0.005, 0.027] for MiniCPM-o~4.5 and 0.011
-[0.006, 0.016] for Baichuan-Omni-1.5 (MiniCPM-o~2.6's collapsed answers make the measure uninformative). The human rule
-applied to the models' own A and V answers yields AV-gain shares (0.05, 0.03, 0.15) close to the models' actual shares
-(0.09, 0.06, 0.22) and far from people's 0.36 (Fig.~\ref{fig:tests}a): the missing gain is inherited from the single
-cues. People's AV votes are described best by multiplicative rules (log-linear or product), and under both the excess
-stays small; under every rule tested, the human rule applied to the models' single-cue answers yields AV-gain shares of
-0.01--0.12. On RAVDESS, however, all four models' AV answers are predicted from their own single-cue answers about half
-as well as people's (excess 0.10--0.13 bits under every rule), and on EmotionTalk Qwen2.5-Omni is close (0.019) while
-MiniCPM-o~4.5 is not (0.132), its AV answer largely copying its face answer. The form of combination is thus human-like
-only on CREMA-D; on no dataset is combination the source of the gap.
+\textbf{Not an artefact of weak cues.} CREMA-D's sentences are neutral and its cues are often subtle. On clips where an
+independent half of the raters nearly agree, however, the models remain 1.3--2.1 bits per vote below the other half, and
+at high acting intensity people's accuracy rises far more than the models'. The failure is not confined to ambiguous
+clips.
 
-\textbf{Conflicting cues.} We dubbed the voice of one emotion onto the face of another (same actor and sentence; 1,020
-pairs, 34 per ordered emotion pair). For Qwen2.5-Omni, the face's emotion wins in 33\% of pairs and the voice's in 16\%;
-the human rule applied to the model's own single-cue answers predicts 34\% and 15\%, and its divergence from the model's
-AV answer (JSD 0.067) is close to that on natural clips (0.058). Baichuan-Omni-1.5 behaves alike (38\% vs.\ 35\%;
-JSD 0.039 vs.\ 0.035). Applied to people's single-cue votes, the same rule predicts the face to win in 61\%
-(Fig.~\ref{fig:tests}b). A dubbing control (same emotion, different takes) changes the AV answer little (JSD 0.070 and
-0.008).
+\textbf{The information is present but unused.} Linear probes trained on Qwen2.5-Omni's frozen representations predict
+held-out actors' audio-visual votes almost at the human ceiling from the final layer at the answer position (probe
+$-1.56$, model $-3.28$, human ceiling $-1.47$ bits per vote). Voice information is already complete in the audio
+encoder, whereas facial information becomes decodable only within the language model. The model represents what people
+use but does not express it in its answer.
 
-\textbf{Degraded cues.} Adding noise to the voice makes the models' voice-only answers less certain (Qwen2.5-Omni:
-0.59$\rightarrow$1.28 bits at 0 dB SNR) and shifts their AV answers towards the face (AV closer to face on
-53\%$\rightarrow$74\% of clips; Baichuan-Omni-1.5 84\%$\rightarrow$95\%), as a reliability-weighting observer would.
-Blurring the face does the opposite of what such an observer needs: face-only answers become \emph{more} certain, towards
-``Neutral'' (Fig.~\ref{fig:tests}c), and the AV answer does not shift to the voice. The models read a degraded face as a
-calm face, not as missing evidence: a failure of perception, which the combination step cannot correct.
+\subsection{Improving perception transfers to audio-visual judgements}
+If the bottleneck lies in perception, improving single-cue judgements alone should improve the audio-visual judgement.
+We train LoRA adapters \cite{hu2022lora} on the language-model layers of Qwen2.5-Omni-7B, with frozen encoders, on
+CREMA-D voice-only and face-only clips only, using people's vote proportions as soft targets. Actors are split into
+training (62), validation (10; adapter selection on single-cue clips only) and test (19) sets. The pre-registered
+criterion---audio-visual improvement over both zero-shot and calibrated zero-shot \cite{zhao2021calibrate}, with intervals
+excluding zero---is met in all three seeds (Table~\ref{tab:ft}).
 
-\textbf{Not an artefact of weak cues.} CREMA-D's sentences are emotionally neutral and its cues are weak; but on clips
-where an independent half of the raters nearly agree ($\geq$80\% on one emotion), the models remain 1.3--2.1 bits per vote
-below the other half of the raters, and at high acting intensity people's accuracy rises much more than the models'
-(voice-only 18\%$\rightarrow$55\% vs.\ 2\%$\rightarrow$20\% for Qwen2.5-Omni).
-
-\textbf{The information is present but unused.} Linear probes on Qwen2.5-Omni-7B's frozen representations, trained on
-people's vote proportions for the 62 training actors, predict the 19 test actors' AV votes at $-1.56$ [$-1.65$, $-1.48$]
-bits per vote from the final layer at the answer position, against $-3.28$ for the model's own answer and $-1.47$ for
-one human predicted from the others. The voice information is complete in the audio encoder (voice-only probe $-1.69$);
-the face information becomes decodable inside the language model ($-2.13$ from the vision encoder, $-1.87$ at layer 21).
-
-\subsection{Fixing perception carries over to audio-visual judgements}
-We train LoRA adapters \cite{hu2022lora} on the language-model layers of Qwen2.5-Omni-7B (encoders frozen) on CREMA-D
-voice-only and face-only clips only, with people's raw vote proportions as soft targets and shuffled option orders,
-using 62 training actors, 10 validation actors (adapter selection on A and V only) and 19 test actors.
-Table~\ref{tab:ft} shows the test actors. The pre-registered criterion (AV improvement over zero-shot and over
-calibrated zero-shot, intervals excluding 0) is met in all three seeds: +0.36 bits per vote over calibration
-(+0.34--0.37). The gain is specific to the clips' content: a control trained on the same clips with shuffled vote
-targets learns only the label frequencies (the same top answer on every test clip) and is 0.86 [0.77, 0.96] bits per
-vote worse on AV. Majority labels instead of vote distributions help less (AV $-1.72$). Training on all three conditions
-reaches the leave-one-rater-out human level on AV ($-1.43$ vs.\ $-1.47$); perception-only training, without any AV
-example, achieves 64\% of that gain beyond calibration. It also doubles the AV-gain share (0.10$\rightarrow$0.22) and
-transfers zero-shot to EmotionTalk (AV +0.18 to +0.22 bits on the six shared emotions). On EmotionTalk the shuffled-label control even hurts
-(AV $-2.19$ vs.\ $-1.63$ zero-shot). With the encoders frozen, these gains come from how the language model reads its
-inputs, consistent with the probes.
+Two controls show that the gain reflects perception of the clips rather than answer format or label statistics. A model
+trained on the same clips with shuffled targets learns only the label frequencies and is 0.86 bits per vote worse on
+audio-visual clips; training on majority labels instead of vote distributions helps less. Without a single audio-visual
+example, perception-only training recovers two thirds of the gain achieved by training on all three conditions, which
+reaches the human ceiling. It also doubles the audio-visual gain and transfers zero-shot to EmotionTalk. Since the
+encoders are frozen, the improvement lies in how the language model reads its inputs, in line with the probes.
 
 \begin{table}[t]
 \centering
-\caption{Perception-only fine-tuning, Qwen2.5-Omni-7B, CREMA-D test actors (1,557 clips, 19 actors). Log-likelihood of
-human votes (bits/vote). No model is trained on AV except ``all conditions''.}
+\caption{Perception-only fine-tuning of Qwen2.5-Omni-7B on CREMA-D (19 held-out actors, 1,557 clips). Log-likelihood
+of human votes (bits per vote). Only the last training row sees audio-visual clips.}
 \label{tab:ft}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
 \toprule
- & A & V & AV \\
+ & \cond{a} & \cond{v} & \cond{av} \\
 \midrule
 Zero-shot & $-3.48$ & $-3.37$ & $-3.28$ \\
-+ calibration (fitted on train actors) & $-2.04$ & $-2.01$ & $-2.00$ \\
-Shuffled-label control (A+V) & $-2.20$ & $-2.51$ & $-2.50$ \\
-Majority labels (A+V) & $-1.94$ & $-2.06$ & $-1.72$ \\
-\textbf{Perception-only (A+V), 3 seeds} & $\mathbf{-1.67}$ & $\mathbf{-1.83}$ & $\mathbf{-1.64}$ \\
-All conditions (A+V+AV) & $-1.66$ & $-1.82$ & $-1.43$ \\
+\quad + calibration & $-2.04$ & $-2.01$ & $-2.00$ \\
 \midrule
-One human from the others & -- & -- & $-1.47$ \\
+\multicolumn{4}{l}{Trained on \cond{a}+\cond{v} only:} \\
+\quad Shuffled targets (control) & $-2.20$ & $-2.51$ & $-2.50$ \\
+\quad Majority labels & $-1.94$ & $-2.06$ & $-1.72$ \\
+\rowcolor{rowtint}\quad \textbf{Vote distributions (3 seeds)} & $\mathbf{-1.67}$ & $\mathbf{-1.83}$ & $\mathbf{-1.64}$ \\
+\midrule
+Trained on \cond{a}+\cond{v}+\cond{av} & $-1.66$ & $-1.82$ & $-1.43$ \\
+Human ceiling & -- & -- & \textcolor{peopleblue}{$\mathbf{-1.47}$} \\
 \bottomrule
 \end{tabular}
 % sources: finetune/analysis_finetune_round2.md, finetune/analysis_finetune_round3_control.md
@@ -297,28 +284,28 @@ One human from the others & -- & -- & $-1.47$ \\
 
 \subsection{Robustness}
 \label{sec:robust}
-The mismatch and the reversed uncertainty pattern hold with sampled one-word answers and with prompts that ask to ignore
-the words; stated percentages are unusable (13--22\% refusals). With sampled words, the combination discrepancy exceeds its
-sampling-noise floor by 0.04--0.08 bits (vs.\ 0.008 with letter probabilities): the direction of the combination result
-holds, its size depends on the read-out. In conversation, people themselves rarely gain certainty from the second cue
-(8\% of clips), and the human rule describes their votes less well than on acted speech.
+The divergence from people and the reversed uncertainty pattern persist with sampled one-word answers and with a prompt
+that asks the model to disregard the words; verbally stated percentages are too often refused to be usable. With sampled
+answers, the combination discrepancy above its noise floor grows from 0.01 to 0.04--0.08 bits: the direction of the
+combination result holds, its size depends on the read-out.
 
 % ------------------------------------------------------------------ 6 discussion
 \section{Discussion and Limitations}
-Our results suggest that the main lever for human-like audio-visual emotion judgement is single-cue perception, and that
-emotion data for one modality at a time, which is far more plentiful than audio-visual data with human votes, may suffice
-to improve audio-visual judgements; we leave this to future work. Limitations: two of three datasets are acted and use
-emotionally neutral sentences, so the models cannot rely on the words; the EmotionTalk test split has four speakers; all
-five models build on Qwen-family language models and differ mainly in their encoders; fine-tuning was tested on one model;
-the letter read-out is one of several possible read-outs, and the size (not the direction) of the combination result
-depends on it; the form of combination matches people's on CREMA-D but not on RAVDESS, which we cannot yet explain; in
-RAVDESS, a rater could see the same recording in more than one condition.
+Our findings point to single-cue perception as the main lever for human-like audio-visual emotion judgement. Because
+single-modality emotion data with human votes are far more plentiful than audio-visual data, perception-only training is
+a practical route, which we leave to future work.
+
+Several limitations qualify these conclusions. Two of the three datasets are acted with emotionally neutral sentences,
+and the EmotionTalk test split contains only four speakers. All four models build on Qwen-family language models and
+differ mainly in their encoders and training data. Fine-tuning was tested on one model. The letter read-out is one of
+several possible read-outs, and the size, though not the direction, of the combination result depends on it. Finally,
+the form of combination matches people's on CREMA-D but not on RAVDESS, a difference we cannot yet explain.
 
 % ------------------------------------------------------------------ 7 conclusion
 \section{Conclusion}
-Measured against people who judged the same clips by ear, by eye and by both, omni-modal models misread the single cues;
-their way of combining them is not what separates them from people. Diagnosing and improving perception, rather than fusion, is the path to human-like
-audio-visual emotion judgement.
+Measured against people who judged the same clips by ear, by eye and by both, omni-modal models misread the individual
+cues, while their way of combining them is not what separates them from people. Progress towards human-like
+audio-visual emotion judgement should therefore target perception rather than fusion.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

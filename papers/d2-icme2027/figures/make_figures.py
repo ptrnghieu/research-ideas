@@ -1,11 +1,18 @@
-"""Figures for the ICME draft, computed from the result files (re-run when new results arrive).
+"""Figures for the ICME paper, computed from the result files (re-run after any new result).
 
-  fig1_concept.pdf     the question: where does the model-human gap arise (perception of each cue vs combination)?
-  fig2_gap.pdf         (a) perception gap per model and cue, (b) combination excess given the model's own cues
-  fig3_tests.pdf       (a) AV gain: people, model, human rule on the model's own cues; (b) conflicting cues;
-                       (c) face blur: share of "Neutral" answers
+House style follows figures4papers (github.com/ChenLiu-1996/figures4papers): Helvetica-like sans, thick black
+left/bottom spines, no grid, frameless legends (in their own area where needed), pastel fills with black edges,
+values printed on the marks. Figures are drawn large and scaled into the paper (effective text size about 7-8 pt).
 
-Run:  python make_figures.py      (writes the PDFs next to this file)
+One colour meaning across every figure:
+  PEOPLE  blue   people's votes / the human reference
+  MODEL   red    the models' answers and the perception part of the gap
+  RULE    green  the human rule applied to a model's own single-cue answers, and the combination part
+Models are told apart by line style / marker, never by extra hues.
+
+  fig1_concept.pdf   the question and the answer (schematic)
+  fig2_gap.pdf       the AV gap split into perception and combination, per model and dataset
+  fig3_tests.pdf     combination under three tests: AV gain, conflicting cues, degraded face
 """
 
 import re
@@ -18,7 +25,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+from matplotlib.lines import Line2D
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch
 
 HERE = Path(__file__).parent
 ROOT = HERE.parents[2] / "pilots" / "d2-crema-d"
@@ -26,183 +34,174 @@ RES, DATA = ROOT / "results", ROOT / "data"
 sys.path.insert(0, str(ROOT / "src"))
 import analyze_integration as ai  # noqa: E402
 from analyze_finetune import model_probs  # noqa: E402
-from training_free import ll  # noqa: E402
 
-# validated categorical palette (first three slots, light surface); text in text inks, never series colours
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
-INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
-plt.rcParams.update({"font.family": "serif", "font.size": 7.5, "axes.edgecolor": INK2, "axes.labelcolor": INK,
-                     "xtick.color": INK2, "ytick.color": INK2, "axes.linewidth": 0.6, "xtick.major.width": 0.6,
-                     "ytick.major.width": 0.6, "pdf.fonttype": 42})
-CODES = list("ADFHNS")
-MODELS = [  # name, CREMA-D run files, integration file
-    ("Qwen2.5-Omni-7B", ["qwen25omni_full_part1.csv", "qwen25omni_full_part2.csv"], "integration_qwen_crema.md"),
-    ("Qwen3-Omni", ["qwen3_crema_std.csv"], "integration_qwen3_crema.md"),
-    ("MiniCPM-o 4.5", ["minicpmo45_crema_part1.csv", "minicpmo45_crema_part2.csv"], "integration_minicpm_crema.md"),
-    ("MiniCPM-o 2.6", ["minicpm26_crema_std.csv"], "integration_minicpm26_crema.md"),
-    ("Baichuan-Omni-1.5", ["baichuan_crema_std.csv"], "integration_baichuan_crema.md"),
-]
-DEGENERATE = {"MiniCPM-o 2.6"}  # answers collapse to "Neutral": combination measures not interpretable
+PAL = {  # figures4papers palette
+    "blue_main": "#0F4D92", "blue_secondary": "#3775BA", "blue_light": "#C9DDF2",
+    "green_1": "#DDF3DE", "green_2": "#AADCA9", "green_3": "#8BCF8B", "green_dark": "#3E8E41",
+    "red_1": "#F6CFCB", "red_2": "#E9A6A1", "red_strong": "#B64342",
+    "neutral": "#CFCECE", "grey": "#767676", "ink": "#272727",
+}
+PEOPLE, MODEL, MODEL_FILL, RULE, RULE_FILL = PAL["blue_main"], PAL["red_strong"], PAL["red_2"], PAL["green_dark"], PAL["green_3"]
+
+plt.rcParams.update({
+    "font.family": ["Helvetica", "Arial", "TeX Gyre Heros", "Nimbus Sans", "Liberation Sans", "DejaVu Sans"],
+    "font.size": 16, "axes.titlesize": 17, "axes.labelsize": 16, "xtick.labelsize": 15, "ytick.labelsize": 15,
+    "legend.fontsize": 15, "axes.spines.right": False, "axes.spines.top": False, "axes.linewidth": 2,
+    "xtick.major.width": 2, "ytick.major.width": 2, "xtick.major.size": 5, "ytick.major.size": 5,
+    "legend.frameon": False, "pdf.fonttype": 42, "svg.fonttype": "none", "axes.edgecolor": "black",
+})
 CI = re.compile(r"(-?\d+\.\d+) \[(-?\d+\.\d+), (-?\d+\.\d+)\]")
+MODELS = ["Qwen2.5-Omni", "MiniCPM-o 4.5", "MiniCPM-o 2.6", "Baichuan-Omni-1.5"]
+SHORT = {"Qwen2.5-Omni": "Qwen2.5\nOmni", "MiniCPM-o 4.5": "MiniCPM-o\n4.5", "MiniCPM-o 2.6": "MiniCPM-o\n2.6",
+         "Baichuan-Omni-1.5": "Baichuan\nOmni-1.5"}
 
 
-def style(ax, grid_axis="x"):
-    for s in ["top", "right"]:
-        ax.spines[s].set_visible(False)
-    ax.grid(axis=grid_axis, color=GRID, lw=0.6, zorder=0)
-    ax.set_axisbelow(True)
+def save(fig, name):
+    fig.savefig(HERE / f"{name}.pdf", bbox_inches="tight", pad_inches=0.05)
+    fig.savefig(HERE / f"{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.05)
+    plt.close(fig)
 
 
-def standard_section(path):
+def section(path, start="## Prompt: standard", end="## Prompt: cue"):
     t = Path(path).read_text()
-    a = t.find("## Prompt: standard")
-    b = t.find("## Prompt: cue", a)
+    a = t.find(start)
+    b = t.find(end, a + 1)
     return t[a:b if b > 0 else None]
 
 
 def row(text, label):
     for line in text.splitlines():
         if line.startswith(f"| {label}"):
-            m = CI.search(line)
-            return tuple(float(x) for x in m.groups())
+            return [tuple(float(x) for x in m.groups()) for m in CI.finditer(line)]
     return None
-
-
-def available():
-    return [(n, f, i) for n, f, i in MODELS if all((RES / x).exists() for x in f)]
 
 
 # ---------------------------------------------------------------- figure 1: concept
 def fig1():
-    fig, ax = plt.subplots(figsize=(3.4, 1.75))
-    ax.set_xlim(0, 10.2); ax.set_ylim(-0.1, 4.9); ax.axis("off")
+    fig, ax = plt.subplots(figsize=(7.4, 3.5))
+    ax.set_xlim(-0.1, 10.5); ax.set_ylim(-0.6, 5.0); ax.axis("off")
 
-    def box(x, y, w, h, text, ec=INK2, fc="white", lw=0.8, bold=False):
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.12", ec=ec, fc=fc, lw=lw))
-        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", color=INK, fontsize=6.4, weight="bold" if bold else "normal",
-                linespacing=1.0)
+    def box(x, y, w, h, text, ec="black", fc="white", lw=2.0):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.15", ec=ec, fc=fc, lw=lw))
+        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=15, linespacing=1.05, color=PAL["ink"])
 
-    def arrow(x1, y1, x2, y2):
-        ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=7, lw=0.8, color=INK2))
-    box(0.0, 2.95, 1.3, 0.9, "voice")
-    box(0.0, 0.55, 1.3, 0.9, "face")
-    box(2.0, 2.95, 2.4, 0.9, "voice-only\njudgement", ec=ORANGE, lw=1.6)
-    box(2.0, 0.55, 2.4, 0.9, "face-only\njudgement", ec=ORANGE, lw=1.6)
-    box(5.3, 1.75, 2.1, 0.9, "combination")
-    box(8.0, 1.75, 2.2, 0.9, "voice+face\njudgement")
-    arrow(1.3, 3.4, 2.0, 3.4); arrow(1.3, 1.0, 2.0, 1.0)
-    arrow(4.4, 3.4, 5.6, 2.65); arrow(4.4, 1.0, 5.6, 1.75); arrow(7.4, 2.2, 8.0, 2.2)
-    for x, w, yt in [(2.0, 2.4, 4.4), (8.0, 2.2, 3.2)]:
-        ax.text(x + w / 2, yt, "people's votes\n(per condition)", ha="center", va="center", color=BLUE, fontsize=6.2, linespacing=1.0)
-    ax.text(3.2, 0.0, "perception: where models diverge", ha="center", color=INK, fontsize=6.4, style="italic")
-    ax.text(9.1, 1.6, "combination: not the\nsource of the gap", ha="center", va="top", color=INK, fontsize=6.0,
-            style="italic", linespacing=1.0)
-    fig.savefig(HERE / "fig1_concept.pdf", bbox_inches="tight", pad_inches=0.02)
-    plt.close(fig)
+    def arrow(p, q, color="black"):
+        ax.add_patch(FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=16, lw=1.8, color=color))
+
+    box(0.0, 3.0, 1.45, 0.95, "voice")
+    box(0.0, 0.55, 1.45, 0.95, "face")
+    box(2.15, 3.0, 2.4, 0.95, "voice-only\njudgement", ec=MODEL, fc=PAL["red_1"], lw=2.6)
+    box(2.15, 0.55, 2.4, 0.95, "face-only\njudgement", ec=MODEL, fc=PAL["red_1"], lw=2.6)
+    box(5.3, 1.78, 2.3, 0.95, "combination", ec=RULE, fc=PAL["green_1"], lw=2.6)
+    box(8.15, 1.78, 2.2, 0.95, "voice + face\njudgement")
+    arrow((1.45, 3.47), (2.15, 3.47)); arrow((1.45, 1.02), (2.15, 1.02))
+    arrow((4.55, 3.3), (5.8, 2.73)); arrow((4.55, 1.2), (5.8, 1.78)); arrow((7.6, 2.25), (8.15, 2.25))
+    for x, w, y in [(2.15, 2.4, 4.5), (8.15, 2.2, 3.25)]:
+        ax.text(x + w / 2, y, "people's votes", ha="center", va="center", fontsize=14, color=PEOPLE, weight="bold")
+    ax.text(3.35, -0.25, "perception: the source of the gap", ha="center", fontsize=14, color=MODEL, style="italic")
+    ax.text(6.45, 1.45, "not the source", ha="center", va="top", fontsize=14, color=RULE, style="italic")
+    save(fig, "fig1_concept")
 
 
-# ---------------------------------------------------------------- figure 2: gap decomposition, one unit
+# ---------------------------------------------------------------- figure 2: gap decomposition
 def fig2():
-    """Perception part (H − R) and combination part (R − M) of the AV gap, per model and dataset (bits per vote),
-    from analysis_decomposition.csv (analyze_decomposition.py)."""
     d = pd.read_csv(RES / "analysis_decomposition.csv")
-    order = ["Qwen2.5-Omni", "Qwen3-Omni", "MiniCPM-o 4.5", "MiniCPM-o 2.6", "Baichuan-Omni-1.5"]
-    models = [m for m in order if m in set(d["model"])]
-    sets = [s for s in ["CREMA-D", "RAVDESS", "EmotionTalk"] if s in set(d["dataset"])]
-    fig, axes = plt.subplots(1, len(sets), figsize=(3.45, 1.95), sharey=True, gridspec_kw={"wspace": 0.12})
-    y = np.arange(len(models))[::-1]
-    ci = lambda t: [float(x) for x in re.findall(r"-?\d+\.\d+(?:e-?\d+)?", t)]
-    for ax, ds in zip(np.atleast_1d(axes), sets):
-        for yy, m in zip(y, models):
+    d["model"] = d["model"].replace({"Qwen2.5-Omni-7B": "Qwen2.5-Omni"})
+    sets = ["CREMA-D", "RAVDESS", "EmotionTalk"]
+    num = lambda t: [float(x) for x in re.findall(r"-?\d+\.\d+(?:e-?\d+)?", t)]
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6), sharey=True, gridspec_kw={"wspace": 0.12})
+    x = np.arange(len(MODELS)); w = 0.36
+    for ax, ds in zip(axes, sets):
+        for i, m in enumerate(MODELS):
             r = d[(d["model"] == m) & (d["dataset"] == ds)]
             if r.empty:
                 continue
             r = r.iloc[0]
-            for val, cis, col, off in [(r["perception"], ci(r["perc_ci"]), BLUE, 0.17), (r["combination"], ci(r["comb_ci"]), ORANGE, -0.17)]:
-                ax.barh(yy + off, val, height=0.32, color=col, zorder=2)
-                ax.errorbar(val, yy + off, xerr=[[val - cis[0]], [cis[1] - val]], fmt="none", ecolor=INK, lw=0.5, capsize=1, zorder=3)
-            ax.plot([r["total"]], [yy], marker="|", ms=7, mew=1.4, color=INK, zorder=4)
-        ax.axvline(0, color=INK2, lw=0.6)
-        ax.set_xlim(-2.2, 5.8); ax.set_xticks([-2, 0, 2, 4])
-        ax.set_title(ds, fontsize=7, color=INK)
-        style(ax)
-    axes[0].set_yticks(y, models, fontsize=6.6)
-    fig.supxlabel("log-likelihood of people's AV votes (bits per vote)", fontsize=7, y=-0.1)
-    from matplotlib.lines import Line2D
-    from matplotlib.patches import Patch
-    fig.legend(handles=[Patch(color=BLUE, label="perception part"), Patch(color=ORANGE, label="combination part"),
-                        Line2D([], [], color=INK, marker="|", ls="", ms=7, mew=1.4, label="total gap")],
-               loc="lower center", bbox_to_anchor=(0.55, 1.0), ncol=3, frameon=False, fontsize=6.3, handlelength=1, columnspacing=1)
-    fig.savefig(HERE / "fig2_gap.pdf", bbox_inches="tight", pad_inches=0.02)
-    plt.close(fig)
+            for val, cis, fc, off in [(r["perception"], num(r["perc_ci"]), MODEL_FILL, -w / 2),
+                                      (r["combination"], num(r["comb_ci"]), RULE_FILL, w / 2)]:
+                ax.bar(i + off, val, width=w, color=fc, edgecolor="black", lw=1.5, zorder=2)
+                ax.errorbar(i + off, val, yerr=[[val - cis[0]], [cis[1] - val]], fmt="none", ecolor="black", lw=1.3,
+                            capsize=3, zorder=3)
+            ax.scatter(i, r["total"], marker="D", s=58, color=PEOPLE, edgecolor="white", lw=1.2, zorder=4)
+        ax.axhline(0, color="black", lw=1.5)
+        ax.set_xticks(x, [SHORT[m] for m in MODELS], fontsize=12.5)
+        ax.tick_params(axis="x", length=0)
+        ax.set_title(ds, pad=8)
+        ax.set_ylim(-2.3, 6.0)
+    axes[0].set_ylabel("Bits per vote\n(people's audio-visual votes)")
+    fig.legend(handles=[Patch(fc=MODEL_FILL, ec="black", lw=1.5, label="Perception part  ($H-R$)"),
+                        Patch(fc=RULE_FILL, ec="black", lw=1.5, label="Combination part  ($R-M$)"),
+                        Line2D([], [], marker="D", ls="", color=PEOPLE, mec="white", ms=9, label="Total gap  ($H-M$)")],
+               loc="upper center", bbox_to_anchor=(0.5, 1.09), ncol=3, columnspacing=2.2, handlelength=1.4)
+    save(fig, "fig2_gap")
 
 
-# ---------------------------------------------------------------- figure 3: gain, conflict, blur
+# ---------------------------------------------------------------- figure 3: three tests of combination
 def fig3():
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(7.1, 1.75), gridspec_kw={"width_ratios": [1.15, 1, 1], "wspace": 0.42})
-    # (a) AV-gain share
-    rows = []
-    for name, _, integ in available():
-        if name in DEGENERATE or not (RES / integ).exists():
-            continue
-        s = standard_section(RES / integ)
-        rows.append((name, row(s, "model, actual"), row(s, "human rule applied to the model's A and V")))
-    human = row(standard_section(RES / "integration_qwen_crema.md"), "humans, actual")
-    y = np.arange(len(rows))[::-1]
-    a.axvline(human[0], color=BLUE, lw=1.2)
-    a.text(human[0] - 0.01, y.max() + 0.55, f"people {human[0]:.2f}", color=INK, fontsize=6.3, ha="right", va="center")
-    for yy, (n, act, rule) in zip(y, rows):
-        a.plot([rule[0], act[0]], [yy, yy], color=GRID, lw=2, zorder=1)
-        a.scatter(rule[0], yy, s=22, color=AQUA, zorder=3, edgecolor="white", lw=0.8)
-        a.scatter(act[0], yy, s=22, color=ORANGE, zorder=3, edgecolor="white", lw=0.8)
-    a.scatter([], [], s=22, color=ORANGE, label="model, actual"); a.scatter([], [], s=22, color=AQUA, label="human rule on model's cues")
-    a.set_yticks(y, [r[0] for r in rows]); a.set_xlim(0, 0.42); a.set_ylim(-1.6, y.max() + 0.9)
-    a.set_xlabel("AV-gain share (clips more certain with both cues)")
-    a.legend(frameon=False, fontsize=6, loc="lower right", handletextpad=0.2, borderaxespad=0.1)
-    a.set_title("(a) audio-visual gain", fontsize=7.5, color=INK, loc="left"); style(a)
+    fig, axes = plt.subplots(1, 3, figsize=(17, 4.6), gridspec_kw={"width_ratios": [1.15, 1.0, 1.0], "wspace": 0.32})
+    a, b, c = axes
 
-    # (b) conflicting cues, Qwen2.5-Omni
-    t = (RES / "analysis_perspectives_qwen25.md").read_text()
-    sec = t[t.find("### conflict"):t.find("### control")]
-    def winners(label):
-        for line in sec.splitlines():
-            if line.startswith(f"| {label}"):
-                return [float(m.group(1)) for m in CI.finditer(line)][:2]
-    groups = [("model", winners("model")), ("rule on\nown cues", winners("human rule on the model's own")),
-              ("rule on\npeople", winners("human rule on people's votes"))]
-    x = np.arange(len(groups))
-    for k, (col, lab, off) in enumerate([(BLUE, "face wins", -0.18), (ORANGE, "voice wins", 0.18)]):
-        vals = [g[1][1 - k] for g in groups]  # columns: voice, face
-        b.bar(x + off, vals, width=0.34, color=col, label=lab, zorder=2)
-        for xx, v in zip(x + off, vals):
-            b.text(xx, v + 0.015, f"{v:.2f}", ha="center", fontsize=6, color=INK)
-    b.set_xticks(x, [g[0] for g in groups], fontsize=6.3); b.set_ylim(0, 0.75); b.set_ylabel("share of pairs")
-    b.legend(frameon=False, fontsize=6, loc="upper left", handlelength=1, borderaxespad=0.1)
-    b.set_title("(b) conflicting cues (Qwen2.5)", fontsize=7.5, color=INK, loc="left"); style(b, "y")
+    # (a) AV gain: model actual vs human rule on the model's own cues; people as reference line
+    files = {"Qwen2.5-Omni": "integration_qwen_crema.md", "MiniCPM-o 4.5": "integration_minicpm_crema.md",
+             "Baichuan-Omni-1.5": "integration_baichuan_crema.md"}
+    names = list(files)
+    act = [row(section(RES / f), "model, actual")[0][0] for f in files.values()]
+    rul = [row(section(RES / f), "human rule applied to the model's A and V")[0][0] for f in files.values()]
+    people = row(section(RES / files["Qwen2.5-Omni"]), "humans, actual")[0][0]
+    x = np.arange(len(names)); w = 0.36
+    for vals, fc, off, lab in [(act, MODEL_FILL, -w / 2, "Model"), (rul, RULE_FILL, w / 2, "Human rule on model's cues")]:
+        bars = a.bar(x + off, vals, width=w, color=fc, edgecolor="black", lw=1.5, label=lab, zorder=2)
+        for bb, v in zip(bars, vals):
+            a.text(bb.get_x() + bb.get_width() / 2, v + 0.008, f"{v:.2f}", ha="center", va="bottom", fontsize=12.5)
+    a.axhline(people, color=PEOPLE, lw=2.5, ls=(0, (5, 3)))
+    a.text(len(names) - 0.5, people + 0.012, f"People  {people:.2f}", ha="right", va="bottom", color=PEOPLE, fontsize=14, weight="bold")
+    a.set_xticks(x, [SHORT[n] for n in names], fontsize=12.5); a.tick_params(axis="x", length=0)
+    a.set_ylim(0, 0.40); a.set_ylabel("Clips more certain\nwith both cues")
+    a.set_title("(a) Audio-visual gain", loc="left", pad=8)
 
-    # (c) face blur: share of Neutral as top face-only answer
+    # (b) conflicting cues: share of pairs won by the face's emotion
+    srcs = {"Qwen2.5-Omni": "analysis_perspectives_qwen25.md", "Baichuan-Omni-1.5": "analysis_perspectives_baichuan.md"}
+    groups = [("Model", "model", MODEL_FILL), ("Human rule on\nmodel's cues", "human rule on the model's own", RULE_FILL),
+              ("Human rule on\npeople's votes", "human rule on people's votes", PAL["blue_light"])]
+    x = np.arange(len(srcs)); w = 0.26
+    for k, (lab, key, fc) in enumerate(groups):
+        vals = []
+        for f in srcs.values():
+            sec = section(RES / f, "### conflict", "### control")
+            vals.append(row(sec, key)[1][0])  # columns: voice wins, face wins, other
+        bars = b.bar(x + (k - 1) * w, vals, width=w, color=fc, edgecolor="black", lw=1.5, label=lab.replace("\n", " "), zorder=2)
+        for bb, v in zip(bars, vals):
+            b.text(bb.get_x() + bb.get_width() / 2, v + 0.012, f"{v:.2f}", ha="center", va="bottom", fontsize=12.5)
+    b.set_xticks(x, [SHORT[n] for n in srcs], fontsize=12.5); b.tick_params(axis="x", length=0)
+    b.set_ylim(0, 0.72); b.set_ylabel("Pairs won by\nthe face's emotion")
+    b.set_title("(b) Conflicting voice and face", loc="left", pad=8)
+
+    # (c) degraded face: share of face-only answers that are "Neutral"
     sub = sorted(set(pd.read_csv(DATA / "subset600.csv")["clip"]) - {"1064_IEO_DIS_MD"})
     actor = pd.read_csv(DATA / "human_votes.csv").drop_duplicates("clip").set_index("clip")["actor"].astype(str)
-    for name, files, col, tag in [("Qwen2.5-Omni-7B", ["qwen25omni_full_part1.csv", "qwen25omni_full_part2.csv"], BLUE, "qwen25"),
-                                  ("Baichuan-Omni-1.5", ["baichuan_crema_std.csv"], ORANGE, "baichuan"),
-                                  ("Qwen3-Omni", ["qwen3_crema_std.csv"], AQUA, "qwen3")]:
-        paths = [RES / f for f in files] + [RES / "persp" / f"{tag}_blur{s}.csv" for s in [2, 4, 8]]
-        if not all(p.exists() for p in paths):
-            continue
+    for name, files_, tag, ls, mk in [("Qwen2.5-Omni", ["qwen25omni_full_part1.csv", "qwen25omni_full_part2.csv"], "qwen25", "-", "o"),
+                                      ("Baichuan-Omni-1.5", ["baichuan_crema_std.csv"], "baichuan", (0, (4, 2)), "s")]:
         pts = []
-        for lv, m in [(0, model_probs(paths[:len(files)], CODES))] + [(s, model_probs([RES / "persp" / f"{tag}_blur{s}.csv"], CODES)) for s in [2, 4, 8]]:
-            V = m.xs("V", level="mode").reindex(sub).dropna()
+        runs = [(0, [RES / f for f in files_])] + [(s, [RES / "persp" / f"{tag}_blur{s}.csv"]) for s in [2, 4, 8]]
+        for lv, paths in runs:
+            V = model_probs(paths, list("ADFHNS")).xs("V", level="mode").reindex(sub).dropna()
             B = ai.Boot(actor.loc[V.index].to_numpy(), 1000)
             pts.append((lv, *B.ci_mean((V.to_numpy().argmax(1) == 4).astype(float))))
         pts = np.array(pts)
-        c.plot(pts[:, 0], pts[:, 1], color=col, lw=2, marker="o", ms=4, mec="white", mew=0.8, zorder=3)
-        c.fill_between(pts[:, 0], pts[:, 2], pts[:, 3], color=col, alpha=0.12, lw=0, zorder=2)
-        c.text(8.3, pts[-1, 1], name.replace("-Omni", "").replace("-7B", ""), va="center", fontsize=6.2, color=INK)
-    c.set_xticks([0, 2, 4, 8], ["none", "2", "4", "8"]); c.set_xlim(-0.4, 11); c.set_ylim(0.4, 0.9)
-    c.set_xlabel("face blur (Gaussian sigma, px)"); c.set_ylabel("face-only answer = Neutral")
-    c.set_title("(c) degraded face read as calm", fontsize=7.5, color=INK, loc="left"); style(c, "y")
-    fig.savefig(HERE / "fig3_tests.pdf", bbox_inches="tight", pad_inches=0.02)
-    plt.close(fig)
+        c.fill_between(pts[:, 0], pts[:, 2], pts[:, 3], color=MODEL_FILL, alpha=0.35, lw=0, zorder=1)
+        c.plot(pts[:, 0], pts[:, 1], color=MODEL, lw=2.5, ls=ls, marker=mk, ms=8, mfc="white", mew=2, zorder=3)
+    c.legend(handles=[Line2D([], [], color=MODEL, lw=2.5, marker="o", ms=8, mfc="white", mew=2, label="Qwen2.5-Omni"),
+                      Line2D([], [], color=MODEL, lw=2.5, ls=(0, (4, 2)), marker="s", ms=8, mfc="white", mew=2, label="Baichuan-Omni-1.5")],
+             loc="lower right", fontsize=13, handlelength=2.4)
+    c.set_xticks([0, 2, 4, 8], ["none", "2", "4", "8"]); c.set_xlim(-0.5, 8.5); c.set_ylim(0.45, 0.85)
+    c.set_xlabel("Face blur ($\\sigma$, px)"); c.set_ylabel("Face-only answers\n\"Neutral\"")
+    c.set_title("(c) Degraded face", loc="left", pad=8)
+    fig.legend(handles=[Patch(fc=MODEL_FILL, ec="black", lw=1.5, label="Model"),
+                        Patch(fc=RULE_FILL, ec="black", lw=1.5, label="Human rule on the model's cues"),
+                        Patch(fc=PAL["blue_light"], ec="black", lw=1.5, label="Human rule on people's votes"),
+                        Line2D([], [], color=PEOPLE, lw=2.5, ls=(0, (5, 3)), label="People")],
+               loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=4, columnspacing=2.0, handlelength=1.6)
+    save(fig, "fig3_tests")
 
 
 if __name__ == "__main__":
