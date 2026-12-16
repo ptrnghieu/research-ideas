@@ -20,18 +20,14 @@
 
 % ------------------------------------------------------------------ abstract
 \begin{abstract}
-Omni-modal models are increasingly asked to judge emotion from a speaker's voice and face, yet it is unclear where their
-judgements depart from human ones. We compare four open omni-modal models with human vote distributions collected separately
-for voice-only, face-only and audio-visual presentations of the same clips, on acted (CREMA-D, RAVDESS) and
-conversational (EmotionTalk) speech. Every model diverges from people in every condition. To locate the divergence, we
-decompose the audio-visual gap into a perception and a combination component measured in the same unit. Even after
-calibrating the models' answers, how each cue is judged on its own accounts for at least 85\% of the gap on acted speech and
-for all of it in conversation, with the face as the larger source. Combination adds at most 0.08 bits per vote, and on
-CREMA-D it closely follows the rule that predicts people's audio-visual votes from their single-cue votes, including
-when voice and face conflict. Probing shows that the information people rely on is linearly decodable from the model's
-final layer, locating the failure in how the model reads out its representations. Finally, fine-tuning on single-cue
-clips alone, with frozen encoders, improves audio-visual judgements that were never trained, while a shuffled-label
-control does not. Human-like audio-visual emotion judgement is limited by perception, not by fusion.
+Omni-modal models are increasingly used to judge emotion from voice and face, but where do their judgements depart
+from people's? We compare four open omni-modal models with human vote distributions collected separately for
+voice-only, face-only and audio-visual presentations of the same clips, on acted (CREMA-D, RAVDESS) and conversational
+(EmotionTalk) speech. Decomposing the audio-visual gap in a single unit shows that, even after calibration, how each cue
+is judged on its own accounts for at least 85\% of the gap, mostly through the face, while combination adds at most
+0.08 bits per vote and, on CREMA-D, follows people's rule even under conflicting cues. Linear probes recover the missing
+information from the model's final layer, and fine-tuning on single-cue clips alone improves audio-visual judgements,
+unlike a shuffled-label control. The bottleneck is perception, not fusion.
 \end{abstract}
 
 \begin{IEEEkeywords}
