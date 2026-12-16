@@ -28,22 +28,34 @@ def run(cmd):
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def download(name, dst: Path, attempts=20):
-    """Download with resume: Zenodo sometimes cuts long transfers (curl exit 18), so continue the .part file."""
+URLS = [ZENODO, "https://zenodo.org/records/1188976/files/{}?download=1"]
+
+
+def download(name, dst: Path, attempts=30):
+    """Download with resume (Zenodo cuts long transfers: curl exit 18; it also rate-limits: HTTP 429).
+    Alternates between two Zenodo URL forms, backs off up to 5 minutes, logs every failed attempt."""
     if dst.exists():
         return dst
     part = Path(str(dst) + ".part")
     for i in range(attempts):
-        r = subprocess.run(["curl", "-sfL", "--retry", "5", "--retry-all-errors", "-C", "-", "-o", str(part),
-                            ZENODO.format(name)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if r.returncode == 0:
+        url = URLS[i % len(URLS)].format(name)
+        r = subprocess.run(["curl", "-sL", "--retry", "3", "-C", "-", "-o", str(part), "-w", "%{http_code}", url],
+                           capture_output=True, text=True)
+        code = r.stdout.strip()[-3:]
+        if r.returncode == 0 and code in ("200", "206"):
             try:
                 zipfile.ZipFile(part).close()  # complete and readable
                 part.rename(dst)
                 return dst
             except zipfile.BadZipFile:
-                part.unlink(missing_ok=True)  # corrupt: start over
-        time.sleep(min(60, 5 * (i + 1)))
+                pass  # incomplete although curl ended: resume on the next attempt
+        if code == "416":  # resume range not satisfiable: the .part is broken, start over
+            part.unlink(missing_ok=True)
+        size = part.stat().st_size / 2 ** 20 if part.exists() else 0
+        wait = min(300, 15 * (i + 1))
+        print(f"  {name}: attempt {i + 1} failed (curl {r.returncode}, HTTP {code}, {size:.0f} MB so far); retry in {wait}s",
+              flush=True)
+        time.sleep(wait)
     raise RuntimeError(f"download failed after {attempts} attempts: {name}")
 
 
