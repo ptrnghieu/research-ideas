@@ -39,13 +39,13 @@
 \begin{abstract}
 Omni-modal models now judge emotion from a speaker's voice and face, but where do their judgements part from
 people's? We compare four open omni-modal models with human vote distributions collected separately for voice-only,
-face-only and audio-visual presentations of the same clips, on acted and conversational speech. We split the
-audio-visual gap between model and people into a perception gap, caused by how each cue is judged on its own, and a
-combination gap, caused by how the two judgements are combined, both measured in bits per human vote. Even after
-calibration, and whichever pooling rule describes people, the perception gap accounts for 69--100\% of the gap on
-acted speech, mostly through the face. Linear
-probes recover the missing information from the model, and fine-tuning on single-cue clips alone closes most of the
-gap. Omni-modal models fall short of people mainly in perceiving each cue, and only secondarily in fusing them.
+face-only and audio-visual presentations of the same clips, on three datasets. Measured in bits per human vote, the gap
+to people on audio-visual clips splits into a perception gap, arising from how each cue is judged on its own, and a
+combination gap, arising from how the two judgements are fused. On acted speech, the perception gap accounts for
+69--100\% of the total, after calibration and under three pooling rules, and stems mostly from the face. Causally,
+fine-tuning on single-cue clips transfers to audio-visual judgements, whereas fine-tuning on audio-visual clips barely
+improves single-cue ones. Human-like audio-visual emotion judgement is thus limited mainly by perception, and
+single-cue human votes, far easier to collect, offer a practical remedy.
 \end{abstract}
 
 % ------------------------------------------------------------------ 1 introduction
@@ -63,12 +63,16 @@ in perceiving each cue, or in combining the two? The answer decides the remedy, 
 fusion. We use datasets in which the same clips were rated by independent groups of people in three conditions: voice
 only (\A), face only (\V) and both (\AV). Each condition gives a human vote distribution against which the model's
 answer distribution can be scored. A pooling rule fitted to people then lets us ask what a model would answer if it
-perceived each cue as it does but combined them as people do (Fig.~\ref{fig:method}).
+perceived each cue as it does but combined them as people do (Fig.~\ref{fig:method}). By \emph{perception} we mean
+the whole path from one cue to the model's judgement of it, from the encoder to the answer; Sec.~\ref{sec:fix} narrows down where
+on this path the failure lies.
 
-Across four models and three datasets the answer is consistent. Most of the gap arises before combination, in how each
-cue is judged, and mostly in the face. Given their own single-cue judgements, the models combine voice and face much as
-people do, even when the two conflict. The information that people use is linearly decodable from the model, and
-training on single-cue clips alone transfers to audio-visual judgements.
+The answer is consistent across four models and three datasets: most of the gap arises before combination, in how
+each cue is judged, and mostly in the face. Combination contributes less. On CREMA-D, the models fuse their own
+single-cue judgements much as people would, even when voice and face conflict; on RAVDESS they depart further from
+people. Two further results point the same way. The information people use is linearly decodable from the model's
+final layer, and fine-tuning on single-cue clips improves audio-visual judgements, whereas fine-tuning on audio-visual
+clips barely improves single-cue ones.
 
 \begin{figure}[t]
 \centering
@@ -79,11 +83,14 @@ model's own \AV\ answer. The gap $H-M$ splits into a perception gap and a combin
 \label{fig:method}
 \end{figure}
 
-Our contributions are: (1)~a human-referenced diagnostic that scores omni-modal models against per-condition vote
-distributions and splits the gap to people into a perception gap and a combination gap in one unit; (2)~evidence from
-four models and three datasets that the perception gap dominates, supported by three tests of combination and by
-probing; and (3)~a pre-registered fine-tuning test, with a shuffled-label control, showing that single-cue training
-transfers to audio-visual judgements.
+Our contributions are four. (1)~We show that the gap between omni-modal models and people in audio-visual emotion
+judgement is mainly a perception gap, concentrated in the face, and that this holds after calibration, in both orders
+of the decomposition and under three pooling rules. (2)~We show that, given their own single-cue judgements, the models
+fuse voice and face close to people on CREMA-D but less so on RAVDESS, leaving a smaller, fusion-specific deficit.
+(3)~We provide causal evidence: pre-registered fine-tuning, with a shuffled-label control and a test of the reverse
+direction, shows that improving single-cue judgements transfers to audio-visual ones but not the other way round.
+(4)~We introduce the diagnostic itself: scoring models against per-condition human vote distributions and splitting
+the gap to people into perception and combination in a single unit.
 
 % ------------------------------------------------------------------ 2 related work
 \section{Related Work}
@@ -312,6 +319,7 @@ ratio 1.03 to 0.65), Baichuan-Omni-1.5 does not (2.64 to 2.53). We have no human
 itself is a change in single-cue judgement, which reweighting can only partly offset.
 
 \subsection{Fixing perception transfers}
+\label{sec:fix}
 \textbf{The information is present.} Linear probes on Qwen2.5-Omni's frozen final layer, at the answer position,
 predict held-out actors' \AV\ votes far better than the model's own calibrated answer ($-1.56$ vs.\ $-2.00$ bits;
 human reference $-1.47$). The same probe trained on shuffled targets stays at the base rates ($-2.51$), so probe
@@ -332,10 +340,18 @@ to about 0.10 bits, while the combination gap stays at 0.02--0.04 bits. Adding \
 0.20 bits and removes both remainders, so a small fusion-specific deficit exists alongside the perception one. On
 EmotionTalk, the single-cue adapters are no better than calibrated zero-shot answers.
 
+\textbf{Direction of transfer.} If single-cue training merely adapted the model to CREMA-D, training on \AV\ clips
+should help single-cue judgements just as much. It does not (Table~\ref{tab:ft}). An adapter trained on \AV\ clips
+alone matches the \AV\ score of full training, yet it recovers only 18\% of the voice-only gain and none of the
+face-only gain ($-9\%$) that direct single-cue training achieves. Single-cue training, in contrast, recovers 63\% of
+the \AV\ gain of full training. Transfer thus runs from the single cues to the audio-visual judgement, not back. This
+test used one seed, its criterion was fixed before the run, and the interval for the voice reaches 32\%.
+
 \begin{table}[t]
 \centering
 \caption{Single-cue fine-tuning of Qwen2.5-Omni on CREMA-D (19 held-out actors, 1,557 clips): log-likelihood of human
-votes (bits per vote). Three-seed rows are means; seeds differ by at most 0.03 bits.}
+votes (bits per vote). Three-seed rows are means; seeds differ by at most 0.03 bits. Training on \A\ and \V\
+improves \AV; training on \AV\ barely improves \A\ and \V.}
 \label{tab:ft}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -351,18 +367,21 @@ Zero-shot & $-3.48$ & $-3.37$ & $-3.28$ \\
 \quad majority labels & $-1.94$ & $-2.06$ & $-1.72$ \\
 \rowcolor{rowtint}\quad vote distributions (3 seeds) & $\mathbf{-1.67}$ & $\mathbf{-1.83}$ & $\mathbf{-1.64}$ \\
 \midrule
+Trained on \AV\ only (1 seed) & $-1.97$ & $-2.03$ & $-1.45$ \\
 Trained on \A, \V\ and \AV\ (3 seeds) & $-1.66$ & $-1.84$ & $-1.44$ \\
 Human reference & -- & -- & \textcolor{peopleblue}{$\mathbf{-1.47}$} \\
 \bottomrule
 \end{tabular}
-% sources: finetune/analysis_finetune_round2.md, analysis_finetune_round3_control.md, analysis_finetune_decomp.md
+% sources: finetune/analysis_finetune_round2.md, analysis_finetune_round3_control.md, analysis_finetune_decomp.md,
+%          finetune/analysis_p1g.md (AV-only row = calibrated zero-shot + gain)
 \end{table}
 
 % ------------------------------------------------------------------ 6 discussion
 \section{Discussion and Limitations}
-Single-cue perception is the main lever for human-like audio-visual emotion judgement, and the face matters most.
-Single-modality emotion data with human votes are far more plentiful than audio-visual data, which makes single-cue
-training a practical route; a small amount of audio-visual supervision addresses the remaining fusion deficit.
+Our results locate the main obstacle to human-like audio-visual emotion judgement in single-cue perception, above
+all of the face. They also suggest a practical route. Human votes on voice-only and face-only clips are far easier to
+collect than audio-visual ones, and training on them transfers to audio-visual judgements; a small amount of
+audio-visual supervision then addresses the remaining fusion deficit.
 
 Our conclusions are limited in four ways. Two of the three datasets are acted with neutral sentences, and EmotionTalk
 has only four test speakers. All four models are open models built on Qwen-family language models, and fine-tuning and
@@ -372,8 +391,9 @@ rater could see the same recording in more than one condition. Finally, we have 
 % ------------------------------------------------------------------ 7 conclusion
 \section{Conclusion}
 Measured against people who judged the same clips by ear, by eye and by both, open omni-modal models misread the
-individual cues, above all the face; how they combine the cues explains a much smaller part of the gap. Progress
-towards human-like audio-visual emotion judgement should target perception first and fusion second.
+individual cues, above all the face, while the way they combine the cues explains a much smaller part of the gap.
+Improving single-cue judgements carries over to audio-visual ones, but not the reverse. Progress towards human-like
+audio-visual emotion judgement should therefore target perception first and fusion second.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
