@@ -170,7 +170,7 @@ ones, and they gain certainty from the second cue on only 2--22\% of clips.
 \centering
 \caption{Fit to people in each condition: log-likelihood of human votes (bits per vote; higher is better). Base
 rates ignore the clip; the human ceiling predicts each rater from the remaining raters. Shaded cells fall below the
-base rates.}
+base rates (probabilities floored at $10^{-3}$; single-cue shading is unchanged with a $10^{-2}$ floor).}
 \label{tab:mismatch}
 \small
 \setlength{\tabcolsep}{5pt}
@@ -212,7 +212,8 @@ EmotionTalk, where the models combine their cues better than the human rule woul
 component exceeds the total gap in all twelve cells, but this overstates it, as the human rule compounds the models'
 over-confidence. With or without calibration, combination is not the source of the gap.
 
-\textbf{Do models combine like people?} On CREMA-D they do. The integration discrepancy of Qwen2.5-Omni, MiniCPM-o~4.5
+\textbf{Do models combine like people?} On CREMA-D they do. These tests describe the models' actual (uncalibrated)
+answers, whereas Fig.~\ref{fig:gap} calibrates them to separate over-confidence from misperception. The integration discrepancy of Qwen2.5-Omni, MiniCPM-o~4.5
 and Baichuan-Omni-1.5 exceeds the human floor by at most 0.02 bits (MiniCPM-o~2.6's collapsed answers leave the measure
 uninformative). Applying the human rule to the models' own single-cue answers also reproduces their low audio-visual gain
 (Fig.~\ref{fig:tests}a): the missing gain is inherited from the single cues. The conclusion holds for every pooling rule
@@ -238,12 +239,12 @@ as on natural clips. Applied to people's single-cue votes, the same rule predict
 The models resolve conflicts as people would, given what they perceive in each cue.
 
 \textbf{Degraded cues.} Adding noise to the voice makes voice-only answers less certain and shifts audio-visual answers
-towards the face, as a reliability-weighting observer would. Blurring the face is the more telling case. A
-reliability-weighting observer would treat a blurred face as weak evidence and lean on the voice; the models do not.
-Their face-only answers drift towards ``Neutral'' (Fig.~\ref{fig:tests}c), and their audio-visual answers follow these
-answers rather than shifting to the voice. We have no human ratings of blurred faces, so the drift towards ``Neutral''
-is not itself a deviation from people; what it shows is that the models take a degraded face as a calm face rather than
-as unreliable evidence, which no combination step can correct.
+towards the face, as a reliability-weighting observer would. Blurring the face is the more telling case. In both models
+the face-only answers drift towards ``Neutral'' (Fig.~\ref{fig:tests}c): a degraded face is read as a calm face rather
+than as unreliable evidence. The combination step responds only partly. Qwen2.5-Omni down-weights the blurred face (the
+face-to-voice weight ratio of its fitted combination falls from 1.03 to 0.65 at $\sigma=8$), whereas Baichuan-Omni-1.5
+does not (2.64 to 2.53). We have no human ratings of blurred faces, so the drift itself is not a deviation from people;
+it is a change in single-cue judgement, which reweighting can soften but not undo.
 
 \textbf{Not an artefact of weak cues.} CREMA-D's sentences are neutral and its cues are often subtle. On clips where an
 independent half of the raters nearly agree, however, the models remain 1.3--2.1 bits per vote below the other half, and
@@ -329,7 +330,8 @@ The divergence from people and the reversed uncertainty pattern persist with sam
 that asks the model to disregard the words; verbally stated percentages are too often refused to be usable. With
 sampled one-word answers (Qwen2.5-Omni, 600 CREMA-D clips), the calibrated perception component accounts for 86\% of the
 gap, against 84\% with the letter read-out on the same clips. Restricting each model to the half of the clips with the
-highest letter mass changes the calibrated perception share by at most four points. A probability floor of $10^{-2}$
+highest letter mass leaves the calibrated perception share at or above 89\% on the acted datasets and above 100\% on
+EmotionTalk. A probability floor of $10^{-2}$
 instead of $10^{-3}$ reorders some models within columns of Table~\ref{tab:mismatch} but leaves every single-cue
 comparison with the base rates on acted data unchanged.
 
