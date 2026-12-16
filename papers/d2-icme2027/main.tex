@@ -42,7 +42,8 @@ people's? We compare four open omni-modal models with human vote distributions c
 face-only and audio-visual presentations of the same clips, on acted and conversational speech. We split the
 audio-visual gap between model and people into a perception gap, caused by how each cue is judged on its own, and a
 combination gap, caused by how the two judgements are combined, both measured in bits per human vote. Even after
-calibration, the perception gap accounts for 83--100\% of the gap on acted speech, mostly through the face. Linear
+calibration, and whichever pooling rule describes people, the perception gap accounts for 69--100\% of the gap on
+acted speech, mostly through the face. Linear
 probes recover the missing information from the model, and fine-tuning on single-cue clips alone closes most of the
 gap. Omni-modal models fall short of people mainly in perceiving each cue, and only secondarily in fusing them.
 \end{abstract}
@@ -218,7 +219,15 @@ perception gap that comes from the face rather than the voice. Error bars: 95\% 
 Fig.~\ref{fig:gap}(a)--(b) shows the split on the acted datasets. For every model, the perception gap accounts for
 83--100\% of the total gap; the combination gap is at most 0.22 bits per vote and is largest for Baichuan-Omni-1.5.
 The result does not depend on the order of the split (cue-first order: 85--105\%), and giving the human pooling rule
-vote-like inputs (the model's answers sampled to each clip's number of votes) only raises the perception share. On
+vote-like inputs (the model's answers sampled to each clip's number of votes) only raises the perception share.
+
+\textbf{Beyond one pooling rule.} The split could favour perception if the log-linear rule describes people poorly.
+We therefore repeat it with two more flexible combiners fitted to people in the same way (Table~\ref{tab:flex}):
+emotion-specific weights, and a small neural network (16 hidden units) on both single-cue distributions. Both describe
+people's \AV\ votes better than the log-linear rule. The perception gap barely moves, but the combination gap grows,
+most on RAVDESS (up to 0.55 bits): part of how people combine the cues is not log-linear, and the models do not
+reproduce it. Even with
+the most flexible combiner, the perception gap remains the larger part for every model and dataset (69--100\%). On
 EmotionTalk (Fig.~\ref{fig:gap}c) the combination gap is close to zero, but the split is less reliable: there the
 human pooling rule predicts people's \AV\ votes less well than one rater predicts another ($-1.33$ vs.\ $-1.14$ bits).
 
@@ -242,13 +251,35 @@ the acted ones for CREMA-D and RAVDESS and people's final label for EmotionTalk,
 \label{fig:emotion}
 \end{figure}
 
+\begin{table}[t]
+\centering
+\caption{The split under three combiners fitted to people (calibrated answers, Shapley split). $H$: how well the
+combiner predicts people's \AV\ votes from their \A\ and \V\ votes (bits per vote, higher is better). Share: range
+of the perception share over the four models.}
+\label{tab:flex}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{l cc c cc c cc}
+\toprule
+ & \multicolumn{2}{c}{CREMA-D} && \multicolumn{2}{c}{RAVDESS} && \multicolumn{2}{c}{EmotionTalk} \\
+\cmidrule{2-3}\cmidrule{5-6}\cmidrule{8-9}
+Combiner & $H$ & share && $H$ & share && $H$ & share \\
+\midrule
+log-linear & $-1.42$ & 83--96\% && $-1.05$ & 87--100\% && $-1.33$ & 91--141\% \\
+per-emotion & $-1.39$ & 80--88\% && $-1.04$ & 86--99\% && $-1.28$ & 83--115\% \\
+network & $-1.35$ & 74--84\% && $-1.00$ & 69--77\% && $-1.23$ & 70--103\% \\
+\bottomrule
+\end{tabular}
+% source: pilots/d2-crema-d/results/analysis_decomposition_flex.md
+\end{table}
+
 \textbf{Robustness.} With sampled one-word answers instead of letter probabilities (Qwen2.5-Omni, 600 CREMA-D clips),
 the perception share is 86\%, against 84\% with letters on the same clips, although the combination gap grows to 0.12
 bits. Keeping only the half of clips with the highest letter mass leaves the perception share at or above 89\% on the
 acted datasets (cue-first order), and a $10^{-2}$ probability floor changes none of the comparisons with the base rates
 in Table~\ref{tab:fit}.
 
-\subsection{Combination is close to people's}
+\subsection{Combination is close to people's on CREMA-D}
 The three tests in Fig.~\ref{fig:tests} use the models' raw answers on CREMA-D.
 
 \begin{figure*}[t]
