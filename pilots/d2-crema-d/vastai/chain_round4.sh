@@ -1,51 +1,97 @@
 #!/usr/bin/env bash
-# Round 4 (claim map 2026-12-16): three GPU jobs on ONE machine (>= 40 GB GPU, e.g. L40S / A6000 / A100).
-# Prerequisites: setup.sh done (main env + CREMA-D media at $W/data/crema) and setup_legacy.sh done (venv_minicpm45).
-#   P  pre-checks (a few minutes): imports, CREMA-D media present, 3-clip smokes for every job. Stops on any failure.
-#   1  AV-only adapter control: Qwen2.5-Omni-7B LoRA trained on AV clips only (seed 0) -> eval on test actors (A, V, AV)
-#   2  MiniCPM-o 4.5 conflicting cues: 1,020 + 200 dubbed pairs (AV)
-#   3  MiniCPM-o 4.5 probing features: all CREMA-D clips (A, V, AV)
-# Usage:  nohup bash chain_round4.sh > /workspace/chain4.log 2>&1 &      Re-running resumes; finished jobs are kept.
-# Results to bring back: $W/out/ft_av_s0_crema_test.csv, $W/out/val_log_av_s0.csv, $W/out/config_av_s0.json,
-#                        $W/out/persp/minicpm45_pairs.csv, $W/feats/minicpm45_crema/feats_{A,V,AV}.npz
+# Round 4, tier 1 (pre-registration: pilots/2026-12-16-d2-round4-preregistration.md). ONE machine, >= 40 GB GPU
+# (L40S / A6000 / A100), all four models. Prerequisites: setup.sh (main env, CREMA-D media) and setup_legacy.sh
+# (venv_minicpm45, venv_minicpm26, venv_baichuan). RAVDESS and EmotionTalk media are prepared in the background here.
+#
+#   P  pre-checks (~15 min): environments, media, 2-item smoke test of EVERY job type. Stops on the first failure,
+#      before any long job starts.
+#   1  AV-only adapter control: Qwen2.5-Omni-7B, LoRA on AV clips only (seed 0) -> test actors (A, V, AV)
+#   2  conflicting cues: RAVDESS pairs for all 4 models; CREMA-D pairs for MiniCPM-o 4.5
+#   3  degraded face: MiniCPM-o 4.5, CREMA-D 600 subset, blur sigma 2/4/8 (V, AV)
+#   4  probing features, CREMA-D: MiniCPM-o 4.5, MiniCPM-o 2.6, Baichuan-Omni-1.5 (Qwen2.5-Omni already done)
+#   5  probing features, RAVDESS: all 4 models
+#   6  probing features, EmotionTalk test split: all 4 models (only if the EmotionTalk media are ready)
+# Usage:  nohup bash chain_round4.sh > /workspace/chain4.log 2>&1 &     Re-running resumes; finished outputs are kept.
+# Bring back: $W/out/*  $W/out/persp/*  and  $W/feats/*/feats_*.npz  (see the list printed at the end).
 set -uo pipefail
 source /venv/main/bin/activate 2>/dev/null || true
 export W=${W:-/workspace} HF_HOME=${HF_HOME:-/workspace/hf}
-cd "$(dirname "$0")/../src"
-source ../vastai/lib_wait.sh 2>/dev/null && set_threads 2>/dev/null || true
+VA="$(cd "$(dirname "$0")" && pwd)"; SRC="$VA/../src"; cd "$SRC"
+source "$VA/lib_wait.sh"; set_threads 2>/dev/null || true
 M7=Qwen/Qwen2.5-Omni-7B
-PY45=$W/venv_minicpm45/bin/python
-mkdir -p $W/out/persp $W/ft $W/feats
+PY () { echo "$W/venv_$1/bin/python"; }
+mkdir -p $W/out/persp $W/ft $W/feats /tmp/smoke
 fail () { echo "PRE-CHECK FAILED: $*"; exit 1; }
+CR=$W/data/crema; RV=$W/data/ravdess_media; ET=$W/data/et_media
+
+start_ravdess; start_et   # background media preparation (lib_wait.sh)
 
 echo "== P: pre-checks"
-[ -n "$(find $W/data/crema -name '1001_DFA_ANG_XX.*' 2>/dev/null | head -1)" ] || fail "CREMA-D media missing in $W/data/crema"
-python -c "import torch, transformers, peft; assert torch.cuda.is_available()" || fail "main env (torch/transformers/peft/GPU)"
-$PY45 -c "import torch, transformers, minicpmo; assert torch.cuda.is_available()" || fail "venv_minicpm45 (run setup_legacy.sh)"
-python run_probe.py --model qwen25 --model-path $M7 --dataset crema --media $W/data/crema --conditions standard --smoke 2 \
-    || fail "Qwen2.5-Omni smoke"
-$PY45 run_legacy.py --model minicpm45 --dataset crema --pairs ../data/conflict_pairs.csv --conditions standard \
-    --media $W/data/crema --out /tmp/smoke_pairs.csv --smoke 2 || fail "MiniCPM-o 4.5 pairs smoke"
-$PY45 extract_features_minicpm.py --media $W/data/crema --out /tmp/smoke_feats --smoke 2 | tee /tmp/smoke_feats.log \
-    || fail "MiniCPM-o 4.5 feature smoke"
-grep -E " (A|AV) tokens" /tmp/smoke_feats.log | grep -q "audio positions 0 " \
-    && fail "MiniCPM-o 4.5 features: no audio positions found for A/AV (see /tmp/smoke_feats.log)"
-grep -E " (V|AV) tokens" /tmp/smoke_feats.log | grep -q "image positions 0 " \
-    && fail "MiniCPM-o 4.5 features: no image positions found for V/AV (see /tmp/smoke_feats.log)"
-echo "== pre-checks passed"
+[ -n "$(find $CR -name '1001_DFA_ANG_XX.*' 2>/dev/null | head -1)" ] || fail "CREMA-D media missing in $CR (run setup.sh)"
+python -c "import torch, transformers, peft; assert torch.cuda.is_available()" || fail "main env"
+for M in minicpm45 minicpm26 baichuan; do
+  $(PY $M) -c "import torch, transformers; assert torch.cuda.is_available()" || fail "venv_$M (run setup_legacy.sh)"
+done
+wait_media $RV || fail "RAVDESS media preparation failed (see $W/ravdess_prep.log)"
+python run_probe.py --model qwen25 --model-path $M7 --dataset ravdess --pairs ../data/conflict_pairs_ravdess.csv \
+    --conditions standard --media $RV --out /tmp/smoke/q_pairs.csv --smoke 2 || fail "Qwen2.5-Omni RAVDESS pairs smoke"
+python extract_features.py --model qwen25 --model-path $M7 --dataset ravdess --media $RV --clips <(echo clip; \
+    head -3 ../data/ravdess_votes.csv | tail -2 | cut -d, -f1) --out /tmp/smoke/q_feats || fail "Qwen2.5-Omni feature smoke"
+for M in minicpm45 minicpm26 baichuan; do
+  $(PY $M) run_legacy.py --model $M --dataset ravdess --pairs ../data/conflict_pairs_ravdess.csv --conditions standard \
+      --media $RV --out /tmp/smoke/${M}_pairs.csv --smoke 2 || fail "$M RAVDESS pairs smoke"
+  for D in crema ravdess; do
+    MD=$CR; [ $D = ravdess ] && MD=$RV
+    $(PY $M) extract_features_legacy.py --model $M --dataset $D --media $MD --out /tmp/smoke/${M}_$D --smoke 2 \
+        | tee /tmp/smoke/${M}_$D.log || fail "$M $D feature smoke"
+    if [ $M != baichuan ]; then
+      grep -E " (A|AV) tokens" /tmp/smoke/${M}_$D.log | grep -q "audio positions 0 " && fail "$M $D: no audio positions"
+      grep -E " (V|AV) tokens" /tmp/smoke/${M}_$D.log | grep -q "image positions 0 " && fail "$M $D: no image positions"
+    fi
+  done
+done
+echo "== pre-checks passed $(date)"
 
 echo "== 1: AV-only adapter (Qwen2.5-Omni-7B, seed 0)"
-if ! grep -q "^done; best" $W/ft/av_s0.log 2>/dev/null; then
-  python finetune.py --media $W/data/crema --out $W/ft/av_s0 --versions AV --seed 0 2>&1 | tee $W/ft/av_s0.log
-fi
+grep -q "^done; best" $W/ft/av_s0.log 2>/dev/null || \
+  python finetune.py --media $CR --out $W/ft/av_s0 --versions AV --seed 0 2>&1 | tee $W/ft/av_s0.log
 cp $W/ft/av_s0/val_log.csv $W/out/val_log_av_s0.csv 2>/dev/null; cp $W/ft/av_s0/config.json $W/out/config_av_s0.json 2>/dev/null
 python run_probe.py --model qwen25 --model-path $M7 --lora $W/ft/av_s0/best_adapter --dataset crema \
-    --clips ../data/crema_test_clips.csv --conditions standard --media $W/data/crema --out $W/out/ft_av_s0_crema_test.csv
+    --clips ../data/crema_test_clips.csv --conditions standard --media $CR --out $W/out/ft_av_s0_crema_test.csv
 
-echo "== 2: MiniCPM-o 4.5 conflicting cues"
-PARTS="b" bash ../vastai/chain_perspectives.sh minicpm45
+echo "== 2: conflicting cues"
+python run_probe.py --model qwen25 --model-path $M7 --dataset ravdess --pairs ../data/conflict_pairs_ravdess.csv \
+    --conditions standard --media $RV --out $W/out/persp/qwen25_pairs_ravdess.csv
+for M in minicpm45 minicpm26 baichuan; do
+  $(PY $M) run_legacy.py --model $M --dataset ravdess --pairs ../data/conflict_pairs_ravdess.csv --conditions standard \
+      --media $RV --out $W/out/persp/${M}_pairs_ravdess.csv
+done
+$(PY minicpm45) run_legacy.py --model minicpm45 --dataset crema --pairs ../data/conflict_pairs.csv --conditions standard \
+    --media $CR --out $W/out/persp/minicpm45_pairs.csv
 
-echo "== 3: MiniCPM-o 4.5 probing features"
-$PY45 extract_features_minicpm.py --media $W/data/crema --out $W/feats/minicpm45_crema
+echo "== 3: degraded face, MiniCPM-o 4.5"
+for b in 2 4 8; do
+  $(PY minicpm45) run_legacy.py --model minicpm45 --dataset crema --clips ../data/subset600.csv --conditions standard \
+      --variant blur:$b --modes V AV --media $CR --out $W/out/persp/minicpm45_blur$b.csv
+done
 
-echo "== round 4 all done"; ls -la $W/out $W/out/persp $W/feats/minicpm45_crema
+echo "== 4: probing features, CREMA-D"
+for M in minicpm45 minicpm26 baichuan; do
+  $(PY $M) extract_features_legacy.py --model $M --dataset crema --media $CR --out $W/feats/${M}_crema
+done
+
+echo "== 5: probing features, RAVDESS"
+python extract_features.py --model qwen25 --model-path $M7 --dataset ravdess --media $RV --out $W/feats/qwen25_ravdess
+for M in minicpm45 minicpm26 baichuan; do
+  $(PY $M) extract_features_legacy.py --model $M --dataset ravdess --media $RV --out $W/feats/${M}_ravdess
+done
+
+echo "== 6: probing features, EmotionTalk test split"
+if wait_media $ET; then
+  python extract_features.py --model qwen25 --model-path $M7 --dataset et --media $ET --out $W/feats/qwen25_et
+  for M in minicpm45 minicpm26 baichuan; do
+    $(PY $M) extract_features_legacy.py --model $M --dataset et --media $ET --out $W/feats/${M}_et
+  done
+fi
+
+echo "== round 4 all done $(date)"; ls -la $W/out $W/out/persp; du -sh $W/feats/*

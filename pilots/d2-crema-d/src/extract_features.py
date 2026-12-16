@@ -53,7 +53,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["qwen25", "qwen3"], required=True)
     ap.add_argument("--model-path", required=True)
-    ap.add_argument("--dataset", choices=["crema", "et"], required=True)
+    ap.add_argument("--dataset", choices=["crema", "et", "ravdess"], required=True)
     ap.add_argument("--media", type=Path, required=True)
     ap.add_argument("--clips", type=Path, default=None, help="CSV with a 'clip' column (default: all CREMA-D / ET test)")
     ap.add_argument("--splits", nargs="+", default=["test"], help="EmotionTalk splits to include (default: test)")
@@ -68,6 +68,11 @@ def main():
         v = pd.read_csv(data / "emotiontalk_votes.csv")
         clips = sorted(v[v["split"].isin(a.splits)]["clip"].unique())
         names, intro, order = op.ET_NAMES, op.INTRO_ET, op.ET_ORDERS[0]
+        media_for = lambda c: {"A": a.media / f"{c}_A.wav", "V": a.media / f"{c}_V.mp4",
+                               "AV": a.media / f"{c}_AV.mp4", "AV_wav": a.media / f"{c}_AV.wav"}
+    elif a.dataset == "ravdess":  # media prepared by ravdess_prep.py
+        clips = sorted(pd.read_csv(data / "ravdess_votes.csv")["clip"].unique())
+        names, intro, order = op.RAV_NAMES, op.INTRO, op.RAV_ORDERS[0]
         media_for = lambda c: {"A": a.media / f"{c}_A.wav", "V": a.media / f"{c}_V.mp4",
                                "AV": a.media / f"{c}_AV.mp4", "AV_wav": a.media / f"{c}_AV.wav"}
     else:

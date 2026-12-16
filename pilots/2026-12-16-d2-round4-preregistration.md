@@ -41,3 +41,9 @@ reports the outcome whichever way it falls.
     that single-cue training is not specifically about perception.
   - If they are < 0.15 bits: transfer is directional (from single cues to AV), which supports the perception account.
   - In between: report as partial.
+
+## Note added 2026-12-16 (before any GPU run)
+The CREMA-D conflict results for Qwen2.5-Omni, Baichuan-Omni-1.5 and MiniCPM-o 2.6 existed before this file was
+written (re-analysed with analyze_conflict.py: P1a and P1b hold for all three). They are therefore not tests of P1a/P1b.
+The new tests are MiniCPM-o 4.5 on CREMA-D and all four models on RAVDESS. Tier 0 (P0a, P0b) was computed after this
+file was committed: P0a met (9/12 cells), P0b met on CREMA-D and RAVDESS (`d2-crema-d/results/analysis_tier0.md`).
