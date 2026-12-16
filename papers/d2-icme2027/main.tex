@@ -180,7 +180,9 @@ Every model lies far below the human reference in every condition (Table~\ref{ta
 model predicts people's votes worse than the base rates in at least one single-cue condition, and on RAVDESS in all of
 them. Conversation is easier because the words carry part of the emotion, but no model comes close to people. The
 errors are systematic: Baichuan-Omni-1.5 answers ``Neutral'' to nearly all CREMA-D voice-only clips, and MiniCPM-o~2.6
-does so in every CREMA-D condition.
+does so in every CREMA-D condition. Accuracy tells the same story (Table~\ref{tab:fit}, bottom): the models agree
+with a random rater on 19--60\% of votes, against 56--90\% for the human reference, and on CREMA-D voice-only clips
+they do no better than always giving the most common answer.
 
 The models also differ from people in how certain they are. People become more certain when they see the face, and on
 more than a third of acted clips they are more certain with both cues than with the better one alone. On CREMA-D most
@@ -189,8 +191,10 @@ only 2--22\% of clips.
 
 \begin{table*}[t]
 \centering
-\caption{Fit to people in each condition: log-likelihood of human votes (Eq.~\ref{eq:score}; bits per vote, higher is
-better). Grey cells are below the base rates; with a $10^{-2}$ floor, all grey single-cue cells stay grey.}
+\caption{Fit to people in each condition. Top: log-likelihood of human votes (Eq.~\ref{eq:score}; bits per vote).
+Bottom: accuracy, as the share of raters who chose the model's top answer, averaged over clips; the human reference
+predicts each rater by the plurality of the others. Higher is better in both. Grey cells fall below the base rates;
+with a $10^{-2}$ probability floor, all grey single-cue log-likelihood cells stay grey.}
 \label{tab:fit}
 \small
 \setlength{\tabcolsep}{5pt}
@@ -207,10 +211,21 @@ Qwen2.5-Omni & \low{-3.54} & \low{-3.29} & \low{-3.26} && \low{-3.44} & \low{-3.
 MiniCPM-o 4.5 & \low{-4.37} & \low{-3.79} & \low{-3.90} && \low{-5.11} & \low{-4.20} & \low{-4.55} && \low{-2.36} & \low{-3.06} & $-1.97$ \\
 MiniCPM-o 2.6 & \low{-4.08} & \low{-6.27} & \low{-6.11} && \low{-4.57} & \low{-5.27} & \low{-5.03} && $-1.76$ & \low{-4.59} & \low{-3.00} \\
 Baichuan-Omni-1.5 & \low{-3.14} & $-2.39$ & \low{-2.65} && \low{-4.81} & \low{-3.34} & \low{-3.88} && $-2.10$ & $-1.95$ & $-1.89$ \\
+\midrule
+\multicolumn{12}{l}{\emph{Accuracy: agreement with a random rater (\%, higher is better)}} \\
+\midrule
+Base rates & 44 & 26 & 26 &  & 18 & 17 & 15 &  & 49 & 41 & 41 \\
+Human reference & \textcolor{peopleblue}{\textbf{56}} & \textcolor{peopleblue}{\textbf{64}} & \textcolor{peopleblue}{\textbf{68}} &  & \textcolor{peopleblue}{\textbf{62}} & \textcolor{peopleblue}{\textbf{73}} & \textcolor{peopleblue}{\textbf{79}} &  & \textcolor{peopleblue}{\textbf{90}} & \textcolor{peopleblue}{\textbf{87}} & \textcolor{peopleblue}{\textbf{90}} \\
+\midrule
+Qwen2.5-Omni & 46 & 46 & 43 &  & 35 & 38 & 38 &  & 55 & 51 & 58 \\
+MiniCPM-o 4.5 & 45 & 38 & 42 &  & 26 & 33 & 35 &  & 54 & 54 & 60 \\
+MiniCPM-o 2.6 & 46 & 27 & 27 &  & 26 & 21 & 21 &  & 59 & 44 & 49 \\
+Baichuan-Omni-1.5 & \cellcolor{lowgrey}43 & 45 & 42 &  & 19 & 36 & 31 &  & 50 & 53 & 55 \\
 \bottomrule
 \end{tabular}
 % sources: analysis_full.md, analysis_minicpm_crema.md, analysis_{minicpm26,baichuan}_crema.md, analysis_*_ravdess.md,
-%          analysis_qwen_et.md, analysis_minicpm_et.md, analysis_{minicpm26,baichuan}_et.md; floor check: analysis_sensitivity.md
+%          analysis_qwen_et.md, analysis_minicpm_et.md, analysis_{minicpm26,baichuan}_et.md; floor check: analysis_sensitivity.md;
+%          accuracy: analysis_accuracy.csv
 \end{table*}
 
 \begin{figure*}[t]
