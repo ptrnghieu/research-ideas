@@ -1,21 +1,31 @@
-% ICME 2027 submission draft (double-blind).
+% ICME 2027 submission (double-anonymous review), IEEE SPS conference template ieeeconf.cls v1.1.
 % Sources of every number: pilots/d2-crema-d/results/ (see comments next to each number group).
-\documentclass[conference]{IEEEtran}
-\usepackage{amsmath,amssymb}
-\usepackage{graphicx}
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[doubleanonymous]{ieeeconf}
 \usepackage{booktabs}
 \usepackage{multirow}
-\usepackage[table]{xcolor}
-\usepackage{url}
 \newcommand{\note}[1]{\textcolor{blue}{[#1]}}  % note to the authors, remove before submission
 \definecolor{peopleblue}{HTML}{0F4D92}
 \definecolor{rowtint}{HTML}{F6CFCB}
 \newcommand{\cond}[1]{\textup{\textsc{#1}}}
 
+\title{Through Human Eyes and Ears: Diagnosing Audio-Visual Emotion Perception in Omni-Modal Models}
+% ICME 2027 requires the phrase "Anonymous ICME Submission" in place of the authors; same layout as the class default.
+\makeatletter
+\renewcommand{\ieeeconf@printanonymousauthors}{%
+  \begingroup
+  \centering
+  {\normalfont\large\itshape Anonymous ICME Submission\par}
+  \vskip 1.0\baselineskip
+  {\normalfont\large Author names and affiliations withheld for review\par}
+  \endgroup
+}
+\makeatother
+\addauthor{Anonymous}{1}
+\addaffiliation{1}{Anonymous}
+
 \begin{document}
 
-\title{Through Human Eyes and Ears: Diagnosing Audio-Visual Emotion Perception in Omni-Modal Models}
-\author{\IEEEauthorblockN{Anonymous ICME submission}}
 \maketitle
 
 % ------------------------------------------------------------------ abstract
@@ -30,9 +40,6 @@ information from the model's final layer, and fine-tuning on single-cue clips al
 unlike a shuffled-label control. The bottleneck is perception, not fusion.
 \end{abstract}
 
-\begin{IEEEkeywords}
-multimodal emotion recognition, omni-modal language models, human label variation, cue combination
-\end{IEEEkeywords}
 
 % ------------------------------------------------------------------ 1 introduction
 \section{Introduction}
