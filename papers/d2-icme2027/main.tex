@@ -68,9 +68,10 @@ the whole path from one cue to the model's judgement of it, from the encoder to 
 on this path the failure lies.
 
 The answer is consistent across four models and three datasets: most of the gap arises before combination, in how
-each cue is judged, and mostly in the face. Combination contributes less. On CREMA-D, the models fuse their own
-single-cue judgements much as people would, even when voice and face conflict; on RAVDESS they depart further from
-people. Two further results point the same way. The information people use is linearly decodable from the model's
+each cue is judged, and mostly in the face. Combination contributes less, and in a specific way. The models weigh voice
+against face as people would, given their own single-cue judgements, even when the two cues conflict; but they
+accumulate evidence more weakly, so their audio-visual answers are less certain than a human-like combination of the
+same judgements would be. Two further results point the same way. The information people use is linearly decodable from the model's
 final layer, and fine-tuning on single-cue clips improves audio-visual judgements, whereas fine-tuning on audio-visual
 clips barely improves single-cue ones.
 
@@ -85,8 +86,8 @@ model's own \AV\ answer. The gap $H-M$ splits into a perception gap and a combin
 
 Our contributions are four. (1)~We show that the gap between omni-modal models and people in audio-visual emotion
 judgement is mainly a perception gap, concentrated in the face, and that this holds after calibration, in both orders
-of the decomposition and under three pooling rules. (2)~We show that, given their own single-cue judgements, the models
-fuse voice and face close to people on CREMA-D but less so on RAVDESS, leaving a smaller, fusion-specific deficit.
+of the decomposition and under three pooling rules. (2)~We characterise the smaller, fusion-specific deficit: given their own
+single-cue judgements, the models weigh voice against face as people do, but they integrate the two more weakly.
 (3)~We provide causal evidence: pre-registered fine-tuning, with a shuffled-label control and a test of the reverse
 direction, shows that improving single-cue judgements transfers to audio-visual ones but not the other way round.
 (4)~We introduce a reusable diagnostic framework: scoring models against per-condition human vote distributions and
@@ -306,16 +307,17 @@ bits. Keeping only the half of clips with the highest letter mass leaves the per
 acted datasets (cue-first order), and a $10^{-2}$ probability floor changes none of the comparisons with the base rates
 in Table~\ref{tab:fit}.
 
-\subsection{Combination is close to people's on CREMA-D}
-The three tests in Fig.~\ref{fig:tests} use the models' raw answers on CREMA-D.
+\subsection{Combination: human-like weighting, weaker integration}
+We examine combination at two levels: how the models weigh one cue against the other, and how strongly they integrate
+the two. Fig.~\ref{fig:tests} uses the models' raw answers on CREMA-D.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_tests.pdf}
 \caption{Three tests of combination on CREMA-D. (a) Share of clips on which the \AV\ answer is more certain than the
 better single cue: the human pooling rule applied to the models' own single-cue answers (green) reproduces their low
-gain, far below people's. (b) Dubbed clips with conflicting voice and face (1,020 pairs): the models follow the rule
-applied to their own cues, not to people's votes. (c) A blurred face is increasingly judged ``Neutral'' from the face
+gain, far below people's. (b) Dubbed clips with conflicting voice and face (1,020 pairs; RAVDESS results in the text): the
+models follow the rule applied to their own cues, not to people's votes. (c) A blurred face is increasingly judged ``Neutral'' from the face
 alone. Error bars: 95\% intervals.}
 \label{fig:tests}
 \end{figure*}
@@ -327,10 +329,21 @@ reproduces their missing certainty gain (Fig.~\ref{fig:tests}a), so the gain is 
 the combination. Baichuan-Omni-1.5 and MiniCPM-o~2.6 answer ``Neutral'' to too many single-cue clips for this test to
 be informative, and on RAVDESS all models depart further from people.
 
-\textbf{Conflicting cues.} We dubbed the voice of one emotion onto the face of another, keeping actor and sentence.
-Applied to each model's own single-cue answers, the human pooling rule predicts almost exactly how often the face wins
-in the model's \AV\ answer (Fig.~\ref{fig:tests}b). Applied to people's votes, it predicts the face to win far more
-often. The models thus resolve conflicts as people would, given what they perceive in each cue.
+\textbf{Weighting under conflict.} We dubbed the voice of one emotion onto the face of another, keeping actor and
+sentence (1,020 pairs on CREMA-D, 1,008 on RAVDESS). Applied to each model's own single-cue answers, the human pooling
+rule predicts how often the face wins in the model's \AV\ answer to within 0.06 for all four models on RAVDESS and for
+three of four on CREMA-D (Fig.~\ref{fig:tests}b); the exception, MiniCPM-o~4.5 on CREMA-D, lets the face win more
+often than its own cues predict (0.31 vs.\ 0.19). Applied to people's votes, the rule predicts the face to win in
+61--69\% of pairs, against 19--31\% for the models. The models thus weigh the cues as people would, given what they
+perceive in each cue; they favour the face less because they read it worse. This agreement holds for the share of face
+wins, not for every pair.
+
+\textbf{Weaker integration.} The models do differ from people in how strongly they integrate the two cues. After
+calibration, the \AV\ answer of every model on every dataset is less certain than the human pooling rule predicts from
+the same model's single-cue answers: by 0.10--0.12 bits of entropy on CREMA-D, 0.20--0.36 on RAVDESS and 0.50--0.75 on
+EmotionTalk (all intervals exclude zero). A model that receives two cues thus behaves partly as if it had received
+weaker evidence. This is the fusion-specific deficit that the combination gap measures and that audio-visual training
+removes (Sec.~\ref{sec:fix}).
 
 \textbf{Degraded cues.} Noise in the voice makes the models rely more on the face, as a reliability-weighting observer
 would. A blurred face is different: both models increasingly judge it ``Neutral'' (Fig.~\ref{fig:tests}c), reading it
@@ -399,7 +412,8 @@ Human reference & -- & -- & \textcolor{peopleblue}{$\mathbf{-1.47}$} \\
 % ------------------------------------------------------------------ 6 discussion
 \section{Discussion and Limitations}
 Our results locate the main obstacle to human-like audio-visual emotion judgement in single-cue perception, above
-all of the face. They also suggest a practical route. Human votes on voice-only and face-only clips are far easier to
+all of the face, with a smaller second one in fusion: the models weigh the cues as people would but integrate them
+more weakly. They also suggest a practical route. Human votes on voice-only and face-only clips are far easier to
 collect than audio-visual ones, and training on them transfers to audio-visual judgements; a small amount of
 audio-visual supervision then addresses the remaining fusion deficit. The natural next step is to train omni-modal
 models on single-cue human votes at scale and to test the transfer on other architectures.
@@ -417,7 +431,8 @@ rater could see the same recording in more than one condition. Finally, we have 
 % ------------------------------------------------------------------ 7 conclusion
 \section{Conclusion}
 Measured against people who judged the same clips by ear, by eye and by both, open omni-modal models misread the
-individual cues, above all the face, while the way they combine the cues explains a much smaller part of the gap.
+individual cues, above all the face. They weigh the cues as people would but integrate them more weakly, and this
+explains a much smaller part of the gap.
 Improving single-cue judgements carries over to audio-visual ones, but not the reverse. Progress towards human-like
 audio-visual emotion judgement should therefore target perception first and fusion second.
 
