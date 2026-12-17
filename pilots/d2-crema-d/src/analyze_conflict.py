@@ -26,6 +26,12 @@ CFG = {"crema": dict(votes="human_votes.csv", pairs="conflict_pairs.csv", codes=
                        emo=["neutral", "calm", "happy", "sad", "angry", "fearful", "surprised", "disgust"])}
 
 
+def jsd_bits(p, q):
+    p, q = np.clip(p, 1e-12, 1), np.clip(q, 1e-12, 1)
+    m = (p + q) / 2
+    return 0.5 * (p * np.log2(p / m)).sum(1) + 0.5 * (q * np.log2(q / m)).sum(1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", choices=list(CFG), required=True)
@@ -66,9 +72,27 @@ def main():
             L.append(f"| {who} | {ai.f(vw)} | {ai.f(fw)} |")
             rows.append(dict(model=a.model_name, dataset=a.dataset, kind=kind, who=who, face=fw[0], face_lo=fw[1],
                              face_hi=fw[2], voice=vw[0]))
+        # Per-pair agreement (beyond the aggregate face share): does the model's top emotion match the rule's top
+        # emotion on the same pair? Baseline: the rule's predictions shuffled across pairs of the same actor.
+        tm = model.argmax(1)
+        act = g["actor"].astype(str).to_numpy()
+        rng = np.random.default_rng(0)
+        perm = np.arange(len(tm))
+        for a_ in np.unique(act):
+            i_ = np.where(act == a_)[0]
+            perm[i_] = rng.permutation(i_)
+        L += ["", "Per-pair agreement of the model's top emotion with the rule's top emotion (and mean Jensen-Shannon "
+              "divergence, bits) — shuffled = the rule's predictions permuted across pairs of the same actor:", "",
+              "| Rule applied to | Same top emotion | Same top, shuffled pairs | JSD to model |", "|---|---|---|---|"]
+        for who, p in [("the model's own cues", own), ("people's votes", people)]:
+            agree, base_ = B.ci_mean(tm == p.argmax(1)), B.ci_mean(tm == p[perm].argmax(1))
+            jsd = B.ci_mean(ai.jsd(model, p) if hasattr(ai, "jsd") else jsd_bits(model, p))
+            L.append(f"| {who} | {ai.f(agree)} | {ai.f(base_)} | {ai.f(jsd)} |")
+            rows.append(dict(model=a.model_name, dataset=a.dataset, kind=kind, who=f"agree: rule on {who}", face=agree[0],
+                             face_lo=agree[1], face_hi=agree[2], voice=base_[0]))
         L.append("")
     d = pd.DataFrame(rows)
-    cf = d[d["kind"] == "conflict"].set_index("who")
+    cf = d[(d["kind"] == "conflict") & ~d["who"].str.startswith("agree")].set_index("who")
     if len(cf):
         diff_own = abs(cf.loc["model", "face"] - cf.loc["human rule on the model's own", "face"])
         diff_people = cf.loc["human rule on people's votes", "face"] - cf.loc["model", "face"]

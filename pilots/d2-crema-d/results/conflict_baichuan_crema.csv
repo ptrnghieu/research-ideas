@@ -2,6 +2,10 @@ model,dataset,kind,who,face,face_lo,face_hi,voice
 baichuan,crema,conflict,model,0.3843137254901961,0.3501263920202227,0.41929216956463927,0.1392156862745098
 baichuan,crema,conflict,human rule on the model's own,0.346078431372549,0.31278448879551823,0.3771033263565824,0.14901960784313725
 baichuan,crema,conflict,human rule on people's votes,0.6078431372549019,0.5678760324660747,0.6490017080745342,0.1480392156862745
+baichuan,crema,conflict,agree: rule on the model's own cues,0.8637254901960785,0.8356556848043031,0.8907342694230238,0.592156862745098
+baichuan,crema,conflict,agree: rule on people's votes,0.5088235294117647,0.4730502050087018,0.5467265610103526,0.30686274509803924
 baichuan,crema,control_same_emotion,model,0.225,0.16578647145505537,0.28857077173374834,0.225
 baichuan,crema,control_same_emotion,human rule on the model's own,0.23,0.17429685144506182,0.28797309265192367,0.23
 baichuan,crema,control_same_emotion,human rule on people's votes,0.65,0.5803559863064397,0.7247228167171987,0.65
+baichuan,crema,control_same_emotion,agree: rule on the model's own cues,0.85,0.7880393610013174,0.9024444204619038,0.63
+baichuan,crema,control_same_emotion,agree: rule on people's votes,0.435,0.3577910348433712,0.5081149026121093,0.335

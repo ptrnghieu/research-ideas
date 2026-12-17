@@ -24,3 +24,31 @@ P1a holds for >= 3 of 4 models.
 - CREMA-D: 3/4 met, but the three were known before the pre-registration; the one new test (MiniCPM-o 4.5) is NOT met:
   it lets the face win more often (0.31) than its own cues predict (0.19). Report this exception.
 P1b met everywhere: people's votes would make the face win 0.61-0.69 of conflicts; the models 0.19-0.31.
+
+## Added 2026-12-17: per-pair agreement (from the full archive; analyze_conflict.py, conflict_<model>_<dataset>.md)
+
+Share of conflict pairs where the model's top AV emotion equals the rule's top emotion on the same pair
+(shuffled = rule predictions permuted across pairs of the same actor, a chance baseline):
+
+| Model | Dataset | rule on own cues | shuffled | rule on people's votes |
+|---|---|---|---|---|
+| Qwen2.5-Omni | RAVDESS | 0.75 [0.70, 0.80] | 0.38 | 0.31 |
+| MiniCPM-o 4.5 | RAVDESS | 0.78 [0.74, 0.82] | 0.53 | 0.34 |
+| MiniCPM-o 2.6 | RAVDESS | 0.83 [0.77, 0.88] | 0.69 | 0.22 |
+| Baichuan-Omni-1.5 | RAVDESS | 0.78 [0.73, 0.82] | 0.46 | 0.35 |
+| Qwen2.5-Omni | CREMA-D | 0.85 [0.82, 0.88] | 0.60 | 0.46 |
+| MiniCPM-o 4.5 | CREMA-D | 0.78 [0.74, 0.81] | 0.74 | 0.47 |
+| MiniCPM-o 2.6 | CREMA-D | 0.99 [0.98, 0.99] | 0.99 | 0.33 |
+| Baichuan-Omni-1.5 | CREMA-D | 0.86 [0.84, 0.89] | 0.59 | 0.51 |
+
+Reading: the rule on the model's own cues predicts the model's pick pair by pair well above chance for 6/8 cells
+(+0.14 to +0.37 over shuffled). The two MiniCPMs on CREMA-D answer almost every pair with the same emotion
+(Neutral), so the shuffled baseline is already 0.74-0.99 and the per-pair test is uninformative there.
+
+## Added 2026-12-17: P1c (degraded face, MiniCPM-o 4.5) — NOT MET (analysis_p1c.md)
+
+Top-Neutral share of face-only answers: 0.79 (no blur), 0.81 / 0.83 / 0.80 (sigma 2 / 4 / 8); rise at sigma 8 = 0.01
+[-0.03, 0.06]. Mean p(Neutral) rises 0.72 -> 0.79. Ceiling: MiniCPM-o 4.5 already calls 79% of clear faces Neutral
+(MiniCPM-o 2.6: 99%), so there is little room for a blur-induced rise. Blur makes its face answers more confident
+(entropy 0.74 -> 0.37) and its AV answer does not shift reliance to the voice (0.55 -> 0.56; analysis_perspectives_minicpm45.md).
+The paper's "blurred face read as Neutral" statement stays limited to Qwen2.5-Omni and Baichuan-Omni-1.5.

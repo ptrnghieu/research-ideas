@@ -2,6 +2,10 @@ model,dataset,kind,who,face,face_lo,face_hi,voice
 minicpm26,ravdess,conflict,model,0.19444444444444445,0.16988880673969298,0.2175796865528015,0.11706349206349206
 minicpm26,ravdess,conflict,human rule on the model's own,0.21428571428571427,0.1930923758304334,0.23876543127315525,0.14583333333333334
 minicpm26,ravdess,conflict,human rule on people's votes,0.6924603174603174,0.6536555809508633,0.7299483373888053,0.12797619047619047
+minicpm26,ravdess,conflict,agree: rule on the model's own cues,0.8283730158730159,0.7732736095558044,0.8767504739454953,0.6865079365079365
+minicpm26,ravdess,conflict,agree: rule on people's votes,0.22321428571428573,0.17765504994098125,0.2686340414477862,0.15674603174603174
 minicpm26,ravdess,control_same_emotion,model,0.185,0.1405919620646766,0.23405883630047764,0.185
 minicpm26,ravdess,control_same_emotion,human rule on the model's own,0.22,0.16998076923076924,0.26809020618556695,0.22
 minicpm26,ravdess,control_same_emotion,human rule on people's votes,0.9,0.8549107251453454,0.9397060301507537,0.9
+minicpm26,ravdess,control_same_emotion,agree: rule on the model's own cues,0.85,0.7969523318527918,0.8960479402862566,0.74
+minicpm26,ravdess,control_same_emotion,agree: rule on people's votes,0.21,0.16575722963501377,0.2583815372896284,0.15
