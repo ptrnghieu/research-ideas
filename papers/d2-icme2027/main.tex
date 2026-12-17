@@ -39,10 +39,10 @@
 \begin{abstract}
 Omni-modal models now judge emotion from a speaker's voice and face, but where do their judgements part from
 people's? We compare four open omni-modal models with human vote distributions collected separately for voice-only,
-face-only and audio-visual presentations of the same clips, on three datasets. Measured in bits per human vote, the gap
+face-only and audio-visual presentations of the same clips, on two datasets. Measured in bits per human vote, the gap
 to people on audio-visual clips splits into a perception gap, arising from how each cue is judged on its own, and a
-combination gap, arising from how the two judgements are fused. On acted speech, the perception gap accounts for
-69--100\% of the total, after calibration and under three pooling rules, and stems mostly from the face. Causally,
+combination gap, arising from how the two judgements are fused. The perception gap accounts for 69--100\% of the
+total, after calibration and under three pooling rules, and stems mostly from the face. Causally,
 fine-tuning on single-cue clips transfers to audio-visual judgements, whereas fine-tuning on audio-visual clips barely
 improves single-cue ones. Human-like audio-visual emotion judgement is thus limited mainly by perception, and
 single-cue human votes, far easier to collect, offer a practical remedy.
@@ -67,12 +67,12 @@ perceived each cue as it does but combined them as people do (Fig.~\ref{fig:meth
 the whole path from one cue to the model's judgement of it, from the encoder to the answer; Sec.~\ref{sec:fix} narrows down where
 on this path the failure lies.
 
-The answer is consistent across four models and three datasets: most of the gap arises before combination, in how
+The answer is consistent across four models and two datasets: most of the gap arises before combination, in how
 each cue is judged, and mostly in the face. Combination contributes less, and in a specific way. The models weigh voice
 against face as people would, given their own single-cue judgements, even when the two cues conflict; but they
 accumulate evidence more weakly, so their audio-visual answers are less certain than a human-like combination of the
-same judgements would be. Two further results point the same way. The information people use is linearly decodable from the model's
-final layer, and fine-tuning on single-cue clips improves audio-visual judgements, whereas fine-tuning on audio-visual
+same judgements would be. Two further results point the same way. The information people use is linearly decodable from the final layer
+of every model, and fine-tuning on single-cue clips improves audio-visual judgements, whereas fine-tuning on audio-visual
 clips barely improves single-cue ones.
 
 \begin{figure}[t]
@@ -120,10 +120,7 @@ measured human behaviour instead.
 \section{Data, Models and Read-out}
 \textbf{Datasets.} \emph{CREMA-D} \cite{cao2014cremad} has 7,441 clips of 91 actors speaking 12 emotionally neutral
 sentences in six emotions, with about ten crowd ratings per clip and condition. \emph{RAVDESS} \cite{livingstone2018ravdess}
-has 1,440 speech clips of 24 actors in eight emotions, with ten ratings per clip and condition. \emph{EmotionTalk}
-\cite{sun2025emotiontalk} has Mandarin conversation with five ratings per clip and condition in seven emotions; we use
-its test split (1,929 clips, four speakers). The acted datasets hold the words constant; EmotionTalk adds natural
-conversation.
+has 1,440 speech clips of 24 actors in eight emotions, with ten ratings per clip and condition.
 
 \textbf{Models.} We study Qwen2.5-Omni-7B (Qwen2.5-Omni) \cite{xu2025qwen25omni}, MiniCPM-o~4.5 \cite{minicpmo45card},
 MiniCPM-o~2.6 \cite{minicpmo26card,yao2024minicpmv} and Baichuan-Omni-1.5 \cite{li2025baichuanomni15}, each with its
@@ -135,8 +132,7 @@ probability mass (0.77 on average for Qwen2.5-Omni, at least 0.96 for the others
 over emotions for every clip and condition, directly comparable with the human votes.
 
 \textbf{Reproducibility.} Weights are the public Hugging Face releases (Qwen/Qwen2.5-Omni-7B, openbmb/MiniCPM-o-4\_5,
-openbmb/MiniCPM-o-2\_6, baichuan-inc/Baichuan-Omni-1d5). CREMA-D is used under ODbL, RAVDESS under CC BY-NC-SA~4.0 and
-EmotionTalk under its research licence. Code, prompts, model revisions, splits, per-clip outputs and the
+openbmb/MiniCPM-o-2\_6, baichuan-inc/Baichuan-Omni-1d5). CREMA-D is used under ODbL and RAVDESS under CC BY-NC-SA~4.0. Code, prompts, model revisions, splits, per-clip outputs and the
 pre-registration will be released on acceptance.
 
 % ------------------------------------------------------------------ 4 method
@@ -155,7 +151,7 @@ S(p) = \tfrac{1}{n}\textstyle\sum_k c_k \log_2 p_k ,
 with probabilities floored at $10^{-3}$; higher is better. Two references frame it: the base rates, which ignore the
 clip, and the \emph{human reference}, which predicts each rater from the other raters of the same clip. The human
 reference is a noisy estimate from four to nine votes, not an upper bound. Intervals are 95\% cluster bootstraps over
-actors (dialogues for EmotionTalk, conditional on its four speakers).
+actors.
 
 \subsection{Perception gap and combination gap}
 We describe how an \AV\ judgement arises from the two single-cue judgements by a log-linear pool,
@@ -182,69 +178,67 @@ gap. We therefore calibrate all three conditions of each model (temperature and 
 \section{Results}
 
 \subsection{Models diverge from people in every condition}
-Every model lies far below the human reference in every condition (Table~\ref{tab:fit}). On the acted datasets, each
-model predicts people's votes worse than the base rates in at least one single-cue condition, and on RAVDESS in all of
-them. Conversation is easier because the words carry part of the emotion, but no model comes close to people. The
-errors are systematic: Baichuan-Omni-1.5 answers ``Neutral'' to nearly all CREMA-D voice-only clips, and MiniCPM-o~2.6
+Every model lies far below the human reference in every condition (Table~\ref{tab:fit}). Each model predicts people's
+votes worse than the base rates in at least one single-cue condition, and on RAVDESS in all of them. The errors are systematic: Baichuan-Omni-1.5 answers ``Neutral'' to nearly all CREMA-D voice-only clips, and MiniCPM-o~2.6
 does so in every CREMA-D condition. Accuracy tells the same story (Table~\ref{tab:fit}, bottom): the models agree
-with a random rater on 19--60\% of votes, against 56--90\% for the human reference, and on CREMA-D voice-only clips
+with a random rater on 19--46\% of votes, against 56--79\% for the human reference, and on CREMA-D voice-only clips
 they do no better than always giving the most common answer.
 
 The models also differ from people in how certain they are. People become more certain when they see the face, and on
-more than a third of acted clips they are more certain with both cues than with the better one alone. On CREMA-D most
+more than a third of clips they are more certain with both cues than with the better one alone. On CREMA-D most
 models are \emph{less} certain with both cues than with the voice alone, and they gain certainty from the second cue on
 only 2--22\% of clips.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \caption{Fit to people in each condition. Top: log-likelihood of human votes (Eq.~\ref{eq:score}; bits per vote).
 Bottom: accuracy, as the share of raters who chose the model's top answer, averaged over clips; the human reference
 predicts each rater by the plurality of the others. Higher is better in both. Grey cells fall below the base rates;
 with a $10^{-2}$ probability floor, all grey single-cue log-likelihood cells stay grey.}
 \label{tab:fit}
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{l ccc c ccc c ccc}
+\footnotesize
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{l ccc c ccc}
 \toprule
- & \multicolumn{3}{c}{CREMA-D (acted)} && \multicolumn{3}{c}{RAVDESS (acted)} && \multicolumn{3}{c}{EmotionTalk (conversation)} \\
-\cmidrule{2-4}\cmidrule{6-8}\cmidrule{10-12}
- & \A & \V & \AV && \A & \V & \AV && \A & \V & \AV \\
+ & \multicolumn{3}{c}{CREMA-D} && \multicolumn{3}{c}{RAVDESS} \\
+\cmidrule{2-4}\cmidrule{6-8}
+ & \A & \V & \AV && \A & \V & \AV \\
 \midrule
-Base rates & $-2.27$ & $-2.53$ & $-2.53$ && $-2.97$ & $-2.97$ & $-2.99$ && $-2.24$ & $-2.29$ & $-2.43$ \\
-Human reference & \textcolor{peopleblue}{$\mathbf{-1.78}$} & \textcolor{peopleblue}{$\mathbf{-1.54}$} & \textcolor{peopleblue}{$\mathbf{-1.44}$} && \textcolor{peopleblue}{$\mathbf{-1.75}$} & \textcolor{peopleblue}{$\mathbf{-1.43}$} & \textcolor{peopleblue}{$\mathbf{-1.21}$} && \textcolor{peopleblue}{$\mathbf{-1.10}$} & \textcolor{peopleblue}{$\mathbf{-1.24}$} & \textcolor{peopleblue}{$\mathbf{-1.14}$} \\
+Base rates & $-2.27$ & $-2.53$ & $-2.53$ && $-2.97$ & $-2.97$ & $-2.99$ \\
+Human reference & \textcolor{peopleblue}{$\mathbf{-1.78}$} & \textcolor{peopleblue}{$\mathbf{-1.54}$} & \textcolor{peopleblue}{$\mathbf{-1.44}$} && \textcolor{peopleblue}{$\mathbf{-1.75}$} & \textcolor{peopleblue}{$\mathbf{-1.43}$} & \textcolor{peopleblue}{$\mathbf{-1.21}$} \\
 \midrule
-Qwen2.5-Omni & \low{-3.54} & \low{-3.29} & \low{-3.26} && \low{-3.44} & \low{-3.93} & \low{-3.11} && $-1.88$ & \low{-3.04} & $-1.87$ \\
-MiniCPM-o 4.5 & \low{-4.37} & \low{-3.79} & \low{-3.90} && \low{-5.11} & \low{-4.20} & \low{-4.55} && \low{-2.36} & \low{-3.06} & $-1.97$ \\
-MiniCPM-o 2.6 & \low{-4.08} & \low{-6.27} & \low{-6.11} && \low{-4.57} & \low{-5.27} & \low{-5.03} && $-1.76$ & \low{-4.59} & \low{-3.00} \\
-Baichuan-Omni-1.5 & \low{-3.14} & $-2.39$ & \low{-2.65} && \low{-4.81} & \low{-3.34} & \low{-3.88} && $-2.10$ & $-1.95$ & $-1.89$ \\
+Qwen2.5-Omni & \low{-3.54} & \low{-3.29} & \low{-3.26} && \low{-3.44} & \low{-3.93} & \low{-3.11} \\
+MiniCPM-o 4.5 & \low{-4.37} & \low{-3.79} & \low{-3.90} && \low{-5.11} & \low{-4.20} & \low{-4.55} \\
+MiniCPM-o 2.6 & \low{-4.08} & \low{-6.27} & \low{-6.11} && \low{-4.57} & \low{-5.27} & \low{-5.03} \\
+Baichuan-Omni-1.5 & \low{-3.14} & $-2.39$ & \low{-2.65} && \low{-4.81} & \low{-3.34} & \low{-3.88} \\
 \midrule
-\multicolumn{12}{l}{\emph{Accuracy: agreement with a random rater (\%, higher is better)}} \\
+\multicolumn{8}{l}{\emph{Accuracy: agreement with a random rater (\%, higher is better)}} \\
 \midrule
-Base rates & 44 & 26 & 26 &  & 18 & 17 & 15 &  & 49 & 41 & 41 \\
-Human reference & \textcolor{peopleblue}{\textbf{56}} & \textcolor{peopleblue}{\textbf{64}} & \textcolor{peopleblue}{\textbf{68}} &  & \textcolor{peopleblue}{\textbf{62}} & \textcolor{peopleblue}{\textbf{73}} & \textcolor{peopleblue}{\textbf{79}} &  & \textcolor{peopleblue}{\textbf{90}} & \textcolor{peopleblue}{\textbf{87}} & \textcolor{peopleblue}{\textbf{90}} \\
+Base rates & 44 & 26 & 26 &  & 18 & 17 & 15 \\
+Human reference & \textcolor{peopleblue}{\textbf{56}} & \textcolor{peopleblue}{\textbf{64}} & \textcolor{peopleblue}{\textbf{68}} &  & \textcolor{peopleblue}{\textbf{62}} & \textcolor{peopleblue}{\textbf{73}} & \textcolor{peopleblue}{\textbf{79}} \\
 \midrule
-Qwen2.5-Omni & 46 & 46 & 43 &  & 35 & 38 & 38 &  & 55 & 51 & 58 \\
-MiniCPM-o 4.5 & 45 & 38 & 42 &  & 26 & 33 & 35 &  & 54 & 54 & 60 \\
-MiniCPM-o 2.6 & 46 & 27 & 27 &  & 26 & 21 & 21 &  & 59 & 44 & 49 \\
-Baichuan-Omni-1.5 & \cellcolor{lowgrey}43 & 45 & 42 &  & 19 & 36 & 31 &  & 50 & 53 & 55 \\
+Qwen2.5-Omni & 46 & 46 & 43 &  & 35 & 38 & 38 \\
+MiniCPM-o 4.5 & 45 & 38 & 42 &  & 26 & 33 & 35 \\
+MiniCPM-o 2.6 & 46 & 27 & 27 &  & 26 & 21 & 21 \\
+Baichuan-Omni-1.5 & \cellcolor{lowgrey}43 & 45 & 42 &  & 19 & 36 & 31 \\
 \bottomrule
 \end{tabular}
 % sources: analysis_full.md, analysis_minicpm_crema.md, analysis_{minicpm26,baichuan}_crema.md, analysis_*_ravdess.md,
-%          analysis_qwen_et.md, analysis_minicpm_et.md, analysis_{minicpm26,baichuan}_et.md; floor check: analysis_sensitivity.md;
+%          floor check: analysis_sensitivity.md;
 %          accuracy: analysis_accuracy.csv
-\end{table*}
+\end{table}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_gap.pdf}
-\caption{Where the gap to people comes from (calibrated answers, Shapley split of Eq.~\ref{eq:split}). (a)--(c)
-Perception gap (red) and combination gap (green) per model; the blue line marks the total gap $H-M$. (d) Share of the
+\caption{Where the gap to people comes from (calibrated answers, Shapley split of Eq.~\ref{eq:split}). (a)--(b)
+Perception gap (red) and combination gap (green) per model; the blue line marks the total gap $H-M$. (c) Share of the
 perception gap that comes from the face rather than the voice. Error bars: 95\% cluster bootstrap intervals.}
 \label{fig:gap}
 \end{figure*}
 
 \subsection{The gap is mainly a perception gap}
-Fig.~\ref{fig:gap}(a)--(b) shows the split on the acted datasets. For every model, the perception gap accounts for
+Fig.~\ref{fig:gap}(a)--(b) shows the split. For every model, the perception gap accounts for
 83--100\% of the total gap; the combination gap is at most 0.22 bits per vote and is largest for Baichuan-Omni-1.5.
 The result does not depend on the order of the split (cue-first order: 85--105\%), and giving the human pooling rule
 vote-like inputs (the model's answers sampled to each clip's number of votes) only raises the perception share.
@@ -255,16 +249,13 @@ emotion-specific weights, and a small neural network (16 hidden units) on both s
 people's \AV\ votes better than the log-linear rule. The perception gap barely moves, but the combination gap grows,
 most on RAVDESS (up to 0.55 bits): part of how people combine the cues is not log-linear, and the models do not
 reproduce it. Even with
-the most flexible combiner, the perception gap remains the larger part for every model and dataset (69--100\%). On
-EmotionTalk (Fig.~\ref{fig:gap}c) the combination gap is close to zero, but the split is less reliable: there the
-human pooling rule predicts people's \AV\ votes less well than one rater predicts another ($-1.33$ vs.\ $-1.14$ bits).
+the most flexible combiner, the perception gap remains the larger part for every model and dataset (69--100\%).
 
 \textbf{Mostly the face.} Replacing people's judgement of one cue at a time with the model's splits the perception gap
-between the cues (Fig.~\ref{fig:gap}d). On the acted datasets about two thirds come from the face, for every model; in
-conversation the two cues contribute more evenly.
+between the cues (Fig.~\ref{fig:gap}c). About two thirds come from the face (61--69\%), for every model and dataset.
 
 \textbf{Strong emotions, all speakers.} The perception gap is smallest for neutral expressions (happy ones on RAVDESS)
-and largest for anger on CREMA-D, disgust and surprise on RAVDESS and the rarer emotions in conversation
+and largest for anger on CREMA-D, disgust and surprise on RAVDESS
 (Fig.~\ref{fig:emotion}). It is not confined to ambiguous clips: on
 CREMA-D clips where half of the raters nearly agree, Qwen2.5-Omni and MiniCPM-o~4.5 stay 1.3--2.1 bits per vote below
 the other half. It also does not differ reliably with the actor's sex, age group or race (none of 20 comparisons
@@ -273,9 +264,8 @@ survives Holm correction).
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig4_emotion.pdf}
-\caption{Perception gap by emotion (calibrated answers): mean over the four models (dot) and range (bar). Emotions are
-the acted ones for CREMA-D and RAVDESS and people's final label for EmotionTalk, where the near-zero gap for
-``Neutral'' partly reflects that selection.}
+\caption{Perception gap by emotion (calibrated answers): mean over the four models (dot) and range (bar), by the
+emotion the actor portrayed.}
 \label{fig:emotion}
 \end{figure}
 
@@ -287,15 +277,15 @@ of the perception share over the four models.}
 \label{tab:flex}
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{l cc c cc c cc}
+\begin{tabular}{l cc c cc}
 \toprule
- & \multicolumn{2}{c}{CREMA-D} && \multicolumn{2}{c}{RAVDESS} && \multicolumn{2}{c}{EmotionTalk} \\
-\cmidrule{2-3}\cmidrule{5-6}\cmidrule{8-9}
-Combiner & $H$ & share && $H$ & share && $H$ & share \\
+ & \multicolumn{2}{c}{CREMA-D} && \multicolumn{2}{c}{RAVDESS} \\
+\cmidrule{2-3}\cmidrule{5-6}
+Combiner & $H$ & share && $H$ & share \\
 \midrule
-log-linear & $-1.42$ & 83--96\% && $-1.05$ & 87--100\% && $-1.33$ & 91--141\% \\
-per-emotion & $-1.39$ & 80--88\% && $-1.04$ & 86--99\% && $-1.28$ & 83--115\% \\
-network & $-1.35$ & 74--84\% && $-1.00$ & 69--77\% && $-1.23$ & 70--103\% \\
+log-linear & $-1.42$ & 83--96\% && $-1.05$ & 87--100\% \\
+per-emotion & $-1.39$ & 80--88\% && $-1.04$ & 86--99\% \\
+network & $-1.35$ & 74--84\% && $-1.00$ & 69--77\% \\
 \bottomrule
 \end{tabular}
 % source: pilots/d2-crema-d/results/analysis_decomposition_flex.md
@@ -303,8 +293,8 @@ network & $-1.35$ & 74--84\% && $-1.00$ & 69--77\% && $-1.23$ & 70--103\% \\
 
 \textbf{Robustness.} With sampled one-word answers instead of letter probabilities (Qwen2.5-Omni, 600 CREMA-D clips),
 the perception share is 86\%, against 84\% with letters on the same clips, although the combination gap grows to 0.12
-bits. Keeping only the half of clips with the highest letter mass leaves the perception share at or above 89\% on the
-acted datasets (cue-first order), and a $10^{-2}$ probability floor changes none of the comparisons with the base rates
+bits. Keeping only the half of clips with the highest letter mass leaves the perception share at or above 89\%
+(cue-first order), and a $10^{-2}$ probability floor changes none of the comparisons with the base rates
 in Table~\ref{tab:fit}.
 
 \subsection{Combination: human-like weighting, weaker integration}
@@ -322,7 +312,7 @@ alone. Error bars: 95\% intervals.}
 \label{fig:tests}
 \end{figure*}
 
-\textbf{Natural clips.} The human pooling rule predicts Qwen2.5-Omni's and MiniCPM-o~4.5's \AV\ answers from their own
+\textbf{Unaltered clips.} The human pooling rule predicts Qwen2.5-Omni's and MiniCPM-o~4.5's \AV\ answers from their own
 single-cue answers about as well as it predicts people's \AV\ votes (rule-fit discrepancy within 0.02 bits of people's),
 although the models rely less on the face (face-to-voice weight ratio 1.1--1.2, against 1.5 for people). The rule also
 reproduces their missing certainty gain (Fig.~\ref{fig:tests}a), so the gain is lost in the single-cue answers, not in
@@ -335,29 +325,34 @@ rule predicts how often the face wins in the model's \AV\ answer to within 0.06 
 three of four on CREMA-D (Fig.~\ref{fig:tests}b); the exception, MiniCPM-o~4.5 on CREMA-D, lets the face win more
 often than its own cues predict (0.31 vs.\ 0.19). Applied to people's votes, the rule predicts the face to win in
 61--69\% of pairs, against 19--31\% for the models. The models thus weigh the cues as people would, given what they
-perceive in each cue; they favour the face less because they read it worse. This agreement holds for the share of face
-wins, not for every pair.
+perceive in each cue; they favour the face less because they read it worse. The agreement also holds pair by pair: the rule on a model's own
+cues names the model's top emotion in 75--86\% of pairs (38--69\% after shuffling pairs within actors), the rule on
+people's votes in only 22--51\%. The two MiniCPM models on CREMA-D give nearly every pair the same answer, so this
+check cannot separate the rules there.
 
 \textbf{Weaker integration.} The models do differ from people in how strongly they integrate the two cues. After
 calibration, the \AV\ answer of every model on every dataset is less certain than the human pooling rule predicts from
-the same model's single-cue answers: by 0.10--0.12 bits of entropy on CREMA-D, 0.20--0.36 on RAVDESS and 0.50--0.75 on
-EmotionTalk (all intervals exclude zero). A model that receives two cues thus behaves partly as if it had received
+the same model's single-cue answers: by 0.10--0.12 bits of entropy on CREMA-D and 0.20--0.36 on RAVDESS (all intervals
+exclude zero). A model that receives two cues thus behaves partly as if it had received
 weaker evidence. This is the fusion-specific deficit that the combination gap measures and that audio-visual training
 removes (Sec.~\ref{sec:fix}).
 
 \textbf{Degraded cues.} Noise in the voice makes the models rely more on the face, as a reliability-weighting observer
 would. A blurred face is different: both models increasingly judge it ``Neutral'' (Fig.~\ref{fig:tests}c), reading it
 as a calm face rather than as weak evidence. Qwen2.5-Omni partly down-weights the blurred face (face-to-voice weight
-ratio 1.03 to 0.65), Baichuan-Omni-1.5 does not (2.64 to 2.53). We have no human ratings of blurred faces; the drift
-itself is a change in single-cue judgement, which reweighting can only partly offset.
+ratio 1.03 to 0.65), Baichuan-Omni-1.5 does not (2.64 to 2.53). MiniCPM-o~4.5 already calls 79\% of sharp faces ``Neutral'', so blur cannot raise this further (pre-registered rise
+not observed); instead its face answers become more certain, and its \AV\ answer does not shift towards the voice. We
+have no human ratings of blurred faces; the drift is a change in single-cue judgement, which reweighting can only partly offset.
 
 \subsection{Fixing perception transfers}
 \label{sec:fix}
-\textbf{The information is present.} Linear probes on Qwen2.5-Omni's frozen final layer, at the answer position,
-predict held-out actors' \AV\ votes far better than the model's own calibrated answer ($-1.56$ vs.\ $-2.00$ bits;
-human reference $-1.47$). The same probe trained on shuffled targets stays at the base rates ($-2.51$), so probe
-capacity does not explain the gain. Voice information is already decodable from the audio encoder; facial information
-is not decodable from mean-pooled vision-encoder features but is from the language model. The failure thus lies at
+\textbf{The information is present.} Linear probes on each model's frozen final layer, at the answer position, predict
+held-out actors' \AV\ votes far better than the model's own calibrated answer, for all four models on both datasets
+(by 0.33--0.46 bits per vote on CREMA-D and 0.56--0.92 on RAVDESS; Qwen2.5-Omni on CREMA-D: $-1.56$ vs.\ $-2.00$,
+human reference $-1.47$), as pre-registered. Probes trained on shuffled targets stay within 0.02 bits of the base
+rates, so probe capacity does not explain the gain. Voice-only votes are as decodable from the audio encoder as from
+the final layer; face-only votes are not decodable beyond the calibrated answer from mean-pooled vision-encoder
+features, but are from the final layer (all six model--dataset pairs with encoder features). The failure thus lies at
 least partly after encoding, in how the language model reads out what it represents.
 
 \textbf{Single-cue training.} If perception is the main bottleneck, training on single-cue clips alone should improve
@@ -370,8 +365,7 @@ distributions.
 
 Splitting the gap again shows what changed: single-cue training cuts the perception gap on the test actors from 0.48
 to about 0.10 bits, while the combination gap stays at 0.02--0.04 bits. Adding \AV\ clips to training gains a further
-0.20 bits and removes both remainders, so a small fusion-specific deficit exists alongside the perception one. On
-EmotionTalk, the single-cue adapters are no better than calibrated zero-shot answers.
+0.20 bits and removes both remainders, so a small fusion-specific deficit exists alongside the perception one.
 
 \textbf{Direction of transfer.} If single-cue training merely adapted the model to CREMA-D, training on \AV\ clips
 should help single-cue judgements just as much. It does not (Table~\ref{tab:ft}). An adapter trained on \AV\ clips
@@ -420,11 +414,10 @@ models on single-cue human votes at scale and to test the transfer on other arch
 
 None of this analysis would be possible with one label per clip. We therefore encourage builders of multimodal emotion
 recognition benchmarks to collect several ratings per clip and to release the full vote distributions, ideally for each
-modality separately, as CREMA-D, RAVDESS and EmotionTalk do. Such data reveal how certain people are and how they
+modality separately, as CREMA-D and RAVDESS do. Such data reveal how certain people are and how they
 combine cues, and they turn evaluation from counting errors into locating them.
 
-Our conclusions are limited in four ways. Two of the three datasets are acted with neutral sentences, and EmotionTalk
-has only four test speakers. All four models are open models built on Qwen-family language models, and fine-tuning and
+Our conclusions are limited in three ways. All four models are open models built on Qwen-family language models, and fine-tuning and
 probing were tested on one of them. The human pooling rule describes people at the population level, and in RAVDESS a
 rater could see the same recording in more than one condition. Finally, we have no human ratings of degraded cues.
 

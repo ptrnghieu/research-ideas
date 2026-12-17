@@ -12,7 +12,7 @@ One colour per concept, in every figure:
 Models are told apart by marker or position, never by extra hues.
 
   fig1_method.pdf   the three predictors H, R, M and the two gaps (schematic, single column)
-  fig2_gap.pdf      perception and combination gap per model and dataset, and the voice/face split (double column)
+  fig2_gap.pdf      perception and combination gap per model and dataset (CREMA-D, RAVDESS), and the voice/face split (double column)
   fig3_tests.pdf    three tests of combination: AV gain, conflicting cues, degraded face (double column)
   fig4_emotion.pdf  perception gap by emotion (single column)
 """
@@ -57,7 +57,7 @@ CI = re.compile(r"(-?\d+\.\d+) \[(-?\d+\.\d+), (-?\d+\.\d+)\]")
 MODELS = ["Qwen2.5-Omni", "MiniCPM-o 4.5", "MiniCPM-o 2.6", "Baichuan-Omni-1.5"]
 TICK = {"Qwen2.5-Omni": "Qwen2.5-\nOmni", "MiniCPM-o 4.5": "MiniCPM-o\n4.5", "MiniCPM-o 2.6": "MiniCPM-o\n2.6",
         "Baichuan-Omni-1.5": "Baichuan-\nOmni-1.5"}
-SETS = ["CREMA-D", "RAVDESS", "EmotionTalk"]
+SETS = ["CREMA-D", "RAVDESS"]
 num = lambda t: [float(x) for x in re.findall(r"-?\d+\.\d+(?:e-?\d+)?", str(t))]
 
 
@@ -122,10 +122,10 @@ def fig2():
     d = d[d["folds"] != "speaker (LOSO)"]
     vf = pd.read_csv(RES / "analysis_extra_calibrated_voiceface.csv")
     fig = plt.figure(figsize=(COL2, 1.6))
-    gs = fig.add_gridspec(1, 4, width_ratios=[1, 1, 1, 0.9], wspace=0.12)
-    axes = [fig.add_subplot(gs[i]) for i in range(4)]
+    gs = fig.add_gridspec(1, 3, width_ratios=[1, 1, 0.9], wspace=0.12)
+    axes = [fig.add_subplot(gs[i]) for i in range(3)]
     yy = np.arange(len(MODELS)); h = 0.36
-    for k, (ax, ds) in enumerate(zip(axes[:3], SETS)):
+    for k, (ax, ds) in enumerate(zip(axes[:2], SETS)):
         for i, m in enumerate(MODELS):
             r = d[(d["model"] == m) & (d["dataset"] == ds)].iloc[0]
             for val, ci, fc, off in [(r["shap_perc"], num(r["shap_perc_ci"]), PERC_FILL, -h / 2),
@@ -141,8 +141,8 @@ def fig2():
         ax.set_ylim(len(MODELS) - 0.45, -0.55)
         ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
         ax.set_yticks(yy, MODELS if k == 0 else [""] * len(MODELS))
-    a = axes[3]
-    marks = {"CREMA-D": "o", "RAVDESS": "s", "EmotionTalk": "^"}
+    a = axes[2]
+    marks = {"CREMA-D": "o", "RAVDESS": "s"}
     for ds, mk in marks.items():
         sh = []
         for m in MODELS:
@@ -154,12 +154,12 @@ def fig2():
     a.set_xlabel("share of perception gap from the face")
     a.set_ylim(len(MODELS) - 0.45, -0.55); a.set_yticks(yy, [""] * len(MODELS))
     a.spines["left"].set_visible(False); a.tick_params(axis="y", length=0)
-    a.set_title("(d) Face share", loc="left", pad=3)
+    a.set_title("(c) Face share", loc="left", pad=3)
     handles = [Patch(fc=PERC_FILL, label="perception gap", **EDGE), Patch(fc=COMB_FILL, label="combination gap", **EDGE),
                Line2D([], [], color=PEOPLE, lw=1.3, label="total gap $H-M$")] + \
               [Line2D([], [], marker=mk, ls="none", ms=3.6, mec=PERC, mew=0.9, mfc=PERC if ds == "CREMA-D" else "white",
-                      label=f"(d) {ds}") for ds, mk in marks.items()]
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1.12), ncol=6, columnspacing=1.4,
+                      label=f"(c) {ds}") for ds, mk in marks.items()]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1.12), ncol=5, columnspacing=1.4,
                handlelength=1.4, handletextpad=0.5)
     save(fig, "fig2_gap")
 
@@ -233,8 +233,8 @@ def fig4():
     canon = {"Angry": "Anger", "Disgusted": "Disgust", "Fearful": "Fear", "Surprised": "Surprise"}
     em["emotion"] = em["emotion"].replace(canon)
     order = ["Neutral", "Calm", "Happy", "Sad", "Anger", "Fear", "Disgust", "Surprise"]
-    fig, axes = plt.subplots(1, 3, figsize=(COL1, 1.55), sharey=True,
-                             gridspec_kw={"wspace": 0.08, "width_ratios": [6, 8, 7]})
+    fig, axes = plt.subplots(1, 2, figsize=(COL1, 1.55), sharey=True,
+                             gridspec_kw={"wspace": 0.08, "width_ratios": [6, 8]})
     for ax, ds in zip(axes, SETS):
         e = em[em["dataset"] == ds]
         emos = [o for o in order if o in set(e["emotion"])]
