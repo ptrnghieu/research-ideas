@@ -1,0 +1,7 @@
+model,dataset,kind,who,face,face_lo,face_hi,voice
+baichuan,ravdess,conflict,model,0.28869047619047616,0.2554972988171954,0.3199327194090279,0.09821428571428571
+baichuan,ravdess,conflict,human rule on the model's own,0.2371031746031746,0.21181322356696114,0.2607486328125,0.11507936507936507
+baichuan,ravdess,conflict,human rule on people's votes,0.6924603174603174,0.6536555809508633,0.7299483373888053,0.12797619047619047
+baichuan,ravdess,control_same_emotion,model,0.27,0.22166185107995454,0.32105740387237525,0.27
+baichuan,ravdess,control_same_emotion,human rule on the model's own,0.24,0.2009792468389225,0.2834282445495681,0.24
+baichuan,ravdess,control_same_emotion,human rule on people's votes,0.9,0.8549107251453454,0.9397060301507537,0.9
