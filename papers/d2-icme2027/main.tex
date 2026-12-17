@@ -88,7 +88,7 @@ Our contributions are four. (1)~We show that the gap between omni-modal models a
 judgement is mainly a perception gap, concentrated in the face, and that this holds after calibration, in both orders
 of the decomposition and under three pooling rules. (2)~We characterise the smaller, fusion-specific deficit: given their own
 single-cue judgements, the models weigh voice against face as people do, but they integrate the two more weakly.
-(3)~We provide causal evidence: pre-registered fine-tuning, with a shuffled-label control and a test of the reverse
+(3)~We provide causal evidence: fine-tuning, with a shuffled-label control and a test of the reverse
 direction, shows that improving single-cue judgements transfers to audio-visual ones but not the other way round.
 (4)~We introduce a reusable diagnostic framework: scoring models against per-condition human vote distributions and
 splitting the gap to people into perception and combination in a single unit; it applies to any multimodal model and
@@ -132,8 +132,8 @@ probability mass (0.77 on average for Qwen2.5-Omni, at least 0.96 for the others
 over emotions for every clip and condition, directly comparable with the human votes.
 
 \textbf{Reproducibility.} Weights are the public Hugging Face releases (Qwen/Qwen2.5-Omni-7B, openbmb/MiniCPM-o-4\_5,
-openbmb/MiniCPM-o-2\_6, baichuan-inc/Baichuan-Omni-1d5). CREMA-D is used under ODbL and RAVDESS under CC BY-NC-SA~4.0. Code, prompts, model revisions, splits, per-clip outputs and the
-pre-registration will be released on acceptance.
+openbmb/MiniCPM-o-2\_6, baichuan-inc/Baichuan-Omni-1d5). CREMA-D is used under ODbL and RAVDESS under CC BY-NC-SA~4.0. Code, prompts, model revisions, splits and per-clip outputs
+will be released on acceptance.
 
 % ------------------------------------------------------------------ 4 method
 \section{Method}
@@ -324,7 +324,7 @@ sentence (1,020 pairs on CREMA-D, 1,008 on RAVDESS). Applied to each model's own
 rule predicts how often the face wins in the model's \AV\ answer to within 0.06 for all four models on RAVDESS and for
 three of four on CREMA-D (Fig.~\ref{fig:tests}b); the exception, MiniCPM-o~4.5 on CREMA-D, lets the face win more
 often than its own cues predict (0.31 vs.\ 0.19). Applied to people's votes, the rule predicts the face to win in
-61--69\% of pairs, against 19--31\% for the models. The models thus weigh the cues as people would, given what they
+61--69\% of pairs, against 18--38\% for the models. The models thus weigh the cues as people would, given what they
 perceive in each cue; they favour the face less because they read it worse. The agreement also holds pair by pair: the rule on a model's own
 cues names the model's top emotion in 75--86\% of pairs (38--69\% after shuffling pairs within actors), the rule on
 people's votes in only 22--51\%. The two MiniCPM models on CREMA-D give nearly every pair the same answer, so this
@@ -340,8 +340,7 @@ removes (Sec.~\ref{sec:fix}).
 \textbf{Degraded cues.} Noise in the voice makes the models rely more on the face, as a reliability-weighting observer
 would. A blurred face is different: both models increasingly judge it ``Neutral'' (Fig.~\ref{fig:tests}c), reading it
 as a calm face rather than as weak evidence. Qwen2.5-Omni partly down-weights the blurred face (face-to-voice weight
-ratio 1.03 to 0.65), Baichuan-Omni-1.5 does not (2.64 to 2.53). MiniCPM-o~4.5 already calls 79\% of sharp faces ``Neutral'', so blur cannot raise this further (pre-registered rise
-not observed); instead its face answers become more certain, and its \AV\ answer does not shift towards the voice. We
+ratio 1.03 to 0.65), Baichuan-Omni-1.5 does not (2.64 to 2.53). MiniCPM-o~4.5 already calls 79\% of sharp faces ``Neutral'', so blur cannot raise this further; instead its face answers become more certain, and its \AV\ answer does not shift towards the voice. We
 have no human ratings of blurred faces; the drift is a change in single-cue judgement, which reweighting can only partly offset.
 
 \subsection{Fixing perception transfers}
@@ -349,7 +348,7 @@ have no human ratings of blurred faces; the drift is a change in single-cue judg
 \textbf{The information is present.} Linear probes on each model's frozen final layer, at the answer position, predict
 held-out actors' \AV\ votes far better than the model's own calibrated answer, for all four models on both datasets
 (by 0.33--0.46 bits per vote on CREMA-D and 0.56--0.92 on RAVDESS; Qwen2.5-Omni on CREMA-D: $-1.56$ vs.\ $-2.00$,
-human reference $-1.47$), as pre-registered. Probes trained on shuffled targets stay within 0.02 bits of the base
+human reference $-1.47$). Probes trained on shuffled targets stay within 0.02 bits of the base
 rates, so probe capacity does not explain the gain. Voice-only votes are as decodable from the audio encoder as from
 the final layer; face-only votes are not decodable beyond the calibrated answer from mean-pooled vision-encoder
 features, but are from the final layer (all six model--dataset pairs with encoder features). The failure thus lies at
@@ -358,9 +357,8 @@ least partly after encoding, in how the language model reads out what it represe
 \textbf{Single-cue training.} If perception is the main bottleneck, training on single-cue clips alone should improve
 the \AV\ judgement. We train LoRA adapters \cite{hu2022lora} on the language-model layers of Qwen2.5-Omni (encoders
 frozen) on CREMA-D \A\ and \V\ clips, with people's vote proportions as soft targets and 62/10/19 actors for
-training, validation and test. The pre-registered criterion, an \AV\ gain over both zero-shot and calibrated zero-shot
-answers with intervals excluding zero, is met in all three seeds (Table~\ref{tab:ft}), by 0.34--0.37 bits per vote
-over calibration. A shuffled-target control learns only the label frequencies, and majority labels help less than vote
+training, validation and test. In all three seeds the \AV\ judgement improves over both zero-shot and calibrated
+zero-shot answers (Table~\ref{tab:ft}), by 0.34--0.37 bits per vote over calibration, with intervals excluding zero. A shuffled-target control learns only the label frequencies, and majority labels help less than vote
 distributions.
 
 Splitting the gap again shows what changed: single-cue training cuts the perception gap on the test actors from 0.48
@@ -372,7 +370,7 @@ should help single-cue judgements just as much. It does not (Table~\ref{tab:ft})
 alone matches the \AV\ score of full training, yet it recovers only 18\% of the voice-only gain and none of the
 face-only gain ($-9\%$) that direct single-cue training achieves. Single-cue training, in contrast, recovers 63\% of
 the \AV\ gain of full training. Transfer thus runs from the single cues to the audio-visual judgement, not back. This
-test used one seed, its criterion was fixed before the run, and the interval for the voice reaches 32\%.
+test used one seed, and the interval for the voice reaches 32\%.
 
 \begin{table}[t]
 \centering
@@ -417,8 +415,8 @@ recognition benchmarks to collect several ratings per clip and to release the fu
 modality separately, as CREMA-D and RAVDESS do. Such data reveal how certain people are and how they
 combine cues, and they turn evaluation from counting errors into locating them.
 
-Our conclusions are limited in three ways. All four models are open models built on Qwen-family language models, and fine-tuning and
-probing were tested on one of them. The human pooling rule describes people at the population level, and in RAVDESS a
+Our conclusions are limited in three ways. All four models are open models built on Qwen-family language models, and fine-tuning was
+tested on one of them. The human pooling rule describes people at the population level, and in RAVDESS a
 rater could see the same recording in more than one condition. Finally, we have no human ratings of degraded cues.
 
 % ------------------------------------------------------------------ 7 conclusion
