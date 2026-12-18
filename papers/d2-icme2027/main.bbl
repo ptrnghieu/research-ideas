@@ -83,6 +83,16 @@ Z.~Lian, H.~Chen, L.~Chen, H.~Sun, L.~Sun, Y.~Ren, Z.~Cheng, B.~Liu, R.~Liu,
   benchmark for emotion understanding with multimodal large language models,''
   \emph{arXiv preprint arXiv:2501.16566}, 2025.
 
+\bibitem{hu2026emobenchm}
+H.~Hu, L.~You, H.~Xu \emph{et~al.}, ``{EmoBench-M}: Benchmarking emotional
+  intelligence for multimodal large language models,'' in \emph{Proceedings of
+  the 34th ACM International Conference on Multimedia}, 2026.
+
+\bibitem{zhao2025r1omni}
+J.~Zhao, X.~Wei, and L.~Bo, ``{R1-Omni}: Explainable omni-multimodal emotion
+  recognition with reinforcement learning,'' \emph{arXiv preprint
+  arXiv:2503.05379}, 2025.
+
 \bibitem{zhou2025avemo}
 D.~Zhou, K.~Patel, A.~Kankipati \emph{et~al.}, ``{AV-EMO-Reasoning}:
   Benchmarking emotional reasoning capabilities in omni-modal {LLMs} with
@@ -102,6 +112,12 @@ Y.~Sun, Y.~Zhang, H.~Gu \emph{et~al.}, ``{EmoMM}: Benchmarking and steering
 L.~Peng and B.~Nuchged, ``Represented but ignored: A causal account of prosodic
   underuse in audio-language models,'' \emph{arXiv preprint arXiv:2608.19211},
   2026.
+
+\bibitem{chen2026listen}
+J.~Chen, Z.~Guo, J.~Chun, P.~Wang, A.~Perrault, and M.~Elsner, ``Do audio
+  {LLMs} really {LISTEN}, or just transcribe? measuring lexical vs. acoustic
+  emotion cues reliance,'' in \emph{Proceedings of the 19th Conference of the
+  European Chapter of the Association for Computational Linguistics}, 2026.
 
 \bibitem{inoshita2026labels}
 K.~Inoshita, X.~Zhou, A.~Kawai, and K.~Yada, ``{LLMs} capture emotion labels,

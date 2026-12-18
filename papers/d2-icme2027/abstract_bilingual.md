@@ -1,7 +1,9 @@
-# Bilingual abstract: Through Human Eyes and Ears (v16.4)
+# Bilingual abstract: Through Human Eyes and Ears (v16.7)
 
 The English abstract is the one in `main.tex` (150 words; ICME 2027 asks for about 100-150 and requires the CMT form to match the PDF).
 Paste it into CMT exactly as below. The zh-TW abstract covers the same points in the same order.
+
+**Title (CMT):** Through Human Eyes and Ears: Diagnosing Audio-Visual Emotion Judgement in Open Omni-Modal Models
 
 ## English (150 words)
 
