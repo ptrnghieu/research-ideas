@@ -108,6 +108,8 @@ def main():
     ap.add_argument("--pairs", type=Path, default=None, help="conflicting cues: CSV with pair, voice_clip, face_clip (CREMA-D)")
     ap.add_argument("--modes", nargs="+", default=None)
     ap.add_argument("--lang", choices=["en", "zh"], default="en")
+    ap.add_argument("--orders", nargs="+", type=int, default=[0],
+                    help="option orders to ask (indices into the dataset's orders; default: the first only)")
     a = ap.parse_args()
 
     import transformers
@@ -231,11 +233,12 @@ def main():
             md = media_for(c)
         except Exception as e:
             errors.append(("media", c, "", -1, repr(e)[:300])); continue
-        for cond in a.conditions:
-            for mode in modes:
-                if mode == "T" and cond != "standard":
-                    continue
-                run(cond, c, mode, 0, md, sentence=tr.get(c, ""))
+        for k in a.orders:
+            for cond in a.conditions:
+                for mode in modes:
+                    if mode == "T" and cond != "standard":
+                        continue
+                    run(cond, c, mode, k, md, sentence=tr.get(c, ""))
         if (n_done + 1) % 50 == 0:
             save(); el = time.time() - t0
             print(f"{n_done + 1}/{len(order_run)} | {el / 3600:.2f} h | ~{el / (n_done + 1) * (len(order_run) - n_done - 1) / 3600:.2f} h left | errors {len(errors)}", flush=True)

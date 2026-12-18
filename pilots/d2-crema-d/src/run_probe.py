@@ -90,6 +90,10 @@ def main():
     ap.add_argument("--pairs", type=Path, default=None, help="conflicting cues: CSV with pair, voice_clip, face_clip (CREMA-D)")
     ap.add_argument("--modes", nargs="+", default=None, help="only these versions (default: all; with --pairs: AV)")
     ap.add_argument("--lang", choices=["en", "zh"], default="en", help="prompt language (zh: standard prompt only)")
+    ap.add_argument("--fps", type=float, default=2.0, help="video frames per second given to the model (Qwen/Nemotron; default 2)")
+    ap.add_argument("--label-set", choices=["native", "crema"], default="native",
+                    help="RAVDESS only: 'crema' asks with CREMA-D's six labels and keeps only clips portraying one of them "
+                         "(cross-dataset test of CREMA-D adapters)")
     ap.add_argument("--drop-surprise", action="store_true",
                     help="EmotionTalk with CREMA-D's 6 emotions (no Surprise option), e.g. for fine-tuned models")
     a = ap.parse_args()
@@ -102,6 +106,10 @@ def main():
         names, orders, codes, intro, nopt = op.RAV_NAMES, op.RAV_ORDERS, op.RAV_CODES, op.INTRO, 8
         rv = pd.read_csv(data / "ravdess_votes.csv")
         clips = sorted(rv["clip"].unique())
+        if a.label_set == "crema":  # CREMA-D's six labels; RAVDESS clips portraying calm or surprise are left out
+            names, orders, codes, nopt = op.EMO_NAMES, op.ORDERS, op.EMO_CODES, 6
+            keep = {"neutral", "happy", "sad", "angry", "fearful", "disgust"}
+            clips = sorted(rv[rv["emotion"].isin(keep)]["clip"].unique())
         tr = {}
         modes = ["A", "V", "AV"]
         media_for = lambda c: {"A": a.media / f"{c}_A.wav", "V": a.media / f"{c}_V.mp4",
@@ -197,7 +205,8 @@ def main():
         try:
             if a.readout == "letter":
                 qz = op.question_zh(orders[k], names) if a.lang == "zh" else None
-                x, ntok = ad.build(mode, media, orders[k], instruction=instr, sentence=sentence, names=names, intro=intro, qtext=qz)
+                x, ntok = ad.build(mode, media, orders[k], instruction=instr, sentence=sentence, names=names, intro=intro, qtext=qz,
+                                   fps=a.fps)
                 p_l, mass = ad.letter_probs(x, mode, nopt)
                 pe, extra = op.to_emotions(p_l, orders[k], nopt), {"letter_mass": mass}
                 if a.thinking:
