@@ -107,7 +107,7 @@ def fig1():
         box(3.55, y - h / 2, 2.4, h, t2, e2, f2)
         box(6.85, y - h / 2, 1.5, h, lab, INK, "white", bold=True)
         arrow((2.8, y), (3.55, y)); arrow((5.95, y), (6.85, y))
-    for (ya, yb, col, lab) in [(ys[0], ys[1], PERC, "perception\ngap"), (ys[1], ys[2], COMB, "combination\ngap")]:
+    for (ya, yb, col, lab) in [(ys[0], ys[1], PERC, "single-cue\ngap"), (ys[1], ys[2], COMB, "combination\ngap")]:
         x = 8.55
         ax.plot([x, x + 0.18, x + 0.18, x], [ya - 0.05, ya - 0.05, yb + 0.05, yb + 0.05], color=col, lw=1.4,
                 solid_capstyle="butt")
@@ -151,11 +151,11 @@ def fig2():
         a.plot(sh, yy, mk, ms=3.6, mfc="white" if ds != "CREMA-D" else PERC, mec=PERC, mew=0.9, ls="none", label=ds)
     a.axvline(0.5, color="black", lw=0.5, ls=(0, (2, 2)))
     a.set_xlim(0.4, 0.75); a.set_xticks([0.4, 0.5, 0.6, 0.7], ["40%", "50%", "60%", "70%"])
-    a.set_xlabel("share of perception gap from the face")
+    a.set_xlabel("share of single-cue gap from the face")
     a.set_ylim(len(MODELS) - 0.45, -0.55); a.set_yticks(yy, [""] * len(MODELS))
     a.spines["left"].set_visible(False); a.tick_params(axis="y", length=0)
     a.set_title("(c) Face share", loc="left", pad=3)
-    handles = [Patch(fc=PERC_FILL, label="perception gap", **EDGE), Patch(fc=COMB_FILL, label="combination gap", **EDGE),
+    handles = [Patch(fc=PERC_FILL, label="single-cue gap", **EDGE), Patch(fc=COMB_FILL, label="combination gap", **EDGE),
                Line2D([], [], color=PEOPLE, lw=1.3, label="total gap $H-M$")] + \
               [Line2D([], [], marker=mk, ls="none", ms=3.6, mec=PERC, mew=0.9, mfc=PERC if ds == "CREMA-D" else "white",
                       label=f"(c) {ds}") for ds, mk in marks.items()]
@@ -249,7 +249,7 @@ def fig4():
         ax.set_title(ds, loc="center", pad=2, fontsize=6.5)
         if ds != "CREMA-D":
             ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
-    axes[0].set_ylabel("perception gap\n(bits per AV vote)")
+    axes[0].set_ylabel("single-cue gap\n(bits per AV vote)")
     axes[0].set_ylim(-0.4, 3.5); axes[0].set_yticks([0, 1, 2, 3])
     save(fig, "fig4_emotion")
 

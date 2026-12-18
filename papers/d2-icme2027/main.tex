@@ -1,6 +1,6 @@
 % ICME 2027 submission (double-anonymous review), IEEE SPS conference template ieeeconf.cls v1.1.
 % Sources of every number: pilots/d2-crema-d/results/ (see comments next to each number group).
-% Naming (keep consistent): perception gap, combination gap, human pooling rule, human reference, rule-fit discrepancy;
+% Naming (keep consistent): single-cue (judgement) gap, combination gap, human pooling rule, human reference, rule-fit discrepancy;
 % conditions A, V, AV; models Qwen2.5-Omni, MiniCPM-o 4.5, MiniCPM-o 2.6, Baichuan-Omni-1.5.
 \PassOptionsToPackage{table}{xcolor}
 \documentclass[doubleanonymous]{ieeeconf}
@@ -16,7 +16,7 @@
 \newcommand{\AV}{\cond{av}}
 \newcommand{\low}[1]{\cellcolor{lowgrey}$#1$}
 
-\title{Through Human Eyes and Ears: Diagnosing Audio-Visual Emotion Perception in Omni-Modal Models}
+\title{Through Human Eyes and Ears: Diagnosing Audio-Visual Emotion Judgement in Omni-Modal Models}
 % ICME 2027 requires the phrase "Anonymous ICME Submission" in place of the authors; same layout as the class default.
 \makeatletter
 \renewcommand{\ieeeconf@printanonymousauthors}{%
@@ -37,14 +37,15 @@
 
 % ------------------------------------------------------------------ abstract
 \begin{abstract}
-Omni-modal models now judge emotion from a speaker's voice and face, but where do their judgements part from
-people's? We compare four open omni-modal models with human vote distributions collected separately for voice-only,
+Omni-modal models judge emotion from a speaker's voice and face, but where do their judgements part from
+people's? We compare four open 7--8B omni-modal models with human vote distributions collected separately for voice-only,
 face-only and audio-visual presentations of the same clips, on two datasets. Measured in bits per human vote, the gap
-to people on audio-visual clips splits into a perception gap, arising from how each cue is judged on its own, and a
-combination gap, arising from how the two judgements are fused. The perception gap accounts for 69--100\% of the
+to people on audio-visual clips splits into a single-cue gap, arising from how each cue is judged on its own, and a
+combination gap, arising from how the two judgements are fused. The single-cue gap accounts for 69--100\% of the
 total, after calibration and under three pooling rules, and stems mostly from the face. In a controlled
-fine-tuning test, training on human votes repairs mainly this single-cue judgement, whether the training clips are
-single-cue or audio-visual. Human-like audio-visual emotion judgement is thus limited mainly by perception.
+fine-tuning test, training on human votes repairs mainly this single-cue judgement, whether the clips are single-cue
+or audio-visual. For these models, human-like audio-visual emotion judgement is limited mainly by how each
+cue is judged, not by how the cues are fused.
 \end{abstract}
 
 % ------------------------------------------------------------------ 1 introduction
@@ -58,18 +59,18 @@ clip discards this structure \cite{plank2022problem}, and with it any chance of 
 with people.
 
 We ask a diagnostic question: when an omni-modal model judges emotion from voice and face, does it part from people
-in perceiving each cue, or in combining the two? The answer decides the remedy, better single-cue perception or better
+in judging each cue, or in combining the two? The answer decides the remedy, better single-cue judgement or better
 fusion. We use datasets in which the same clips were rated in three conditions, largely by different raters: voice
 only (\A), face only (\V) and both (\AV). Each condition gives a human vote distribution against which the model's
 answer distribution can be scored. A pooling rule fitted to people then lets us ask what a model would answer if it
-perceived each cue as it does but combined them as people do (Fig.~\ref{fig:method}). By \emph{perception} we mean
-the judgement of each cue on its own, the whole path from the encoder to the answer; Sec.~\ref{sec:fix} locates the
-failure on this path mainly in the read-out.
+judged each cue as it does but combined them as people do (Fig.~\ref{fig:method}). The \emph{single-cue gap} covers
+the whole path from one cue to the model's judgement of it, from the encoder to the answer; Sec.~\ref{sec:fix}
+locates the failure on this path mainly in the read-out, after encoding.
 
-The answer is consistent across four models and two datasets: most of the gap arises before combination, in how
-each cue is judged, and mostly in the face. Combination contributes less. When voice and face conflict, the models' answers follow from
-their own single-cue judgements under each of four combination rules, so they favour the face less than people mainly
-because they read it worse. Two further results point the same way. The information people use is linearly decodable from the final layer
+The answer is consistent across the four models and two datasets: most of the gap arises before combination, in how
+each cue is judged, and mostly in the face. Combination contributes less. When voice and face conflict, the models'
+answers follow largely from their own single-cue judgements, and their face-only answers so rarely name the face's
+emotion that the face can win only in a minority of conflicts, whatever the combination rule. Two further results point the same way. The information people use is linearly decodable from the final layer
 of every model, and fine-tuning on human votes repairs mainly the single-cue judgement, whichever condition the
 training clips come from.
 
@@ -78,19 +79,19 @@ training clips come from.
 \includegraphics[width=\columnwidth]{figures/fig1_method.pdf}
 \caption{Three predictors of people's audio-visual (\AV) votes. $H$ applies the human pooling rule to people's own
 voice-only (\A) and face-only (\V) votes; $R$ applies the same rule to the model's \A\ and \V\ answers; $M$ is the
-model's own \AV\ answer. The gap $H-M$ splits into a perception gap and a combination gap.}
+model's own \AV\ answer. The gap $H-M$ splits into a single-cue gap and a combination gap.}
 \label{fig:method}
 \end{figure}
 
-Our contributions are four. (1)~We show that the gap between omni-modal models and people in audio-visual emotion
-judgement is mainly a perception gap, concentrated in the face, and that this holds after calibration, in both orders
+Our contributions are four. (1)~We show that the gap between these omni-modal models and people in audio-visual emotion
+judgement is mainly a single-cue gap, concentrated in the face, and that this holds after calibration, in both orders
 of the decomposition and under three pooling rules. (2)~We show that the fusion-specific part is small: even when voice and face
-conflict, the models' answers follow from their own single-cue judgements.
+conflict, the models' answers follow largely from their own single-cue judgements.
 (3)~We test this account by fine-tuning one model: with a shuffled-label control, training on human votes cuts
-the perception gap from 0.48 to about 0.1 bits whether the training clips are single-cue or audio-visual.
+the single-cue gap from 0.48 to at most 0.10 bits whether the training clips are single-cue or audio-visual.
 (4)~We adapt the analysis of human cue integration \cite{massaro1996perceiving} into a reusable diagnostic framework
 for models: scoring them against per-condition human vote distributions and splitting the gap to people into
-perception and combination in a single unit; it applies to any multimodal model and
+a single-cue and a combination part in a single unit; it applies to any multimodal model and
 any dataset with per-condition ratings. This is a diagnostic study: we do not propose a new model. Its contribution is
 to show where omni-modal models should be improved, and to test one remedy.
 
@@ -100,8 +101,11 @@ to show where omni-modal models should be improved, and to test one remedy.
 \cite{cheng2024emotionllama}, and omni-modal models process voice and face jointly
 \cite{xu2025qwen25omni,xu2025qwen3omni,li2025baichuanomni15,yao2024minicpmv}. Challenges and benchmarks for
 multimodal emotion recognition \cite{lian2023mer,lian2026merbench,lian2025affectgpt} evaluate such models against one
-label or label set per clip, which says how often a model fails but not where. CA-MER \cite{han2025camer} shows that
-such models over-rely on audio when voice and face conflict, judged against a single label. Audio-language models are known to under-use prosodic
+label or label set per clip, which says how often a model fails but not where. AV-EMO-Reasoning \cite{zhou2025avemo} benchmarks
+omni-modal models on audio-visual dialogue. CA-MER \cite{han2025camer} and EmoMM \cite{sun2026emomm} find that such
+models over-rely on audio or neglect video when the cues conflict, and attribute this to fusion: an imbalance between
+audio and video tokens in attention, which they correct by steering attention. Scored against one label, a fusion
+fault and a misread face look alike; Sec.~\ref{sec:comb} separates them. Audio-language models are known to under-use prosodic
 information that their encoders represent \cite{peng2026represented}; we study the audio-visual counterpart.
 
 \textbf{Human label variation.} Disagreement among annotators carries signal \cite{plank2022problem}. LLMs reproduce
@@ -111,7 +115,8 @@ scored against vote distributions \cite{zhang2026voxemo}, and training on ambigu
 to diagnose multimodal models; separate distributions per condition let us locate where a divergence arises.
 
 \textbf{Cue combination.} People weight cues by their reliability \cite{ernst2002humans}, also when judging emotion
-from voice and face \cite{massaro1996perceiving,collignon2008audiovisual}; for Gaussian likelihoods this is a log-linear pool of the cues.
+from voice and face \cite{massaro1996perceiving,collignon2008audiovisual}; for Gaussian likelihoods this is a log-linear pool of the cues,
+which generalises Massaro's multiplicative model \cite{massaro1996perceiving} by an exponent per cue.
 Recent work asks whether vision-language models combine image and text like an ideal or a biased Bayesian observer
 \cite{barua2026biased,rm2026illusion}. For a subjective task there is no ideal answer, so we compare models with
 measured human behaviour instead.
@@ -119,12 +124,14 @@ measured human behaviour instead.
 % ------------------------------------------------------------------ 3 data, models, read-out
 \section{Data, Models and Read-out}
 \textbf{Datasets.} \emph{CREMA-D} \cite{cao2014cremad} has 7,441 clips of 91 actors speaking 12 emotionally neutral
-sentences in six emotions, with about ten crowd ratings per clip and condition. \emph{RAVDESS} \cite{livingstone2018ravdess}
-has 1,440 speech clips of 24 actors in eight emotions, with ten ratings per clip and condition.
+sentences in six emotions, with 6--12 crowd ratings per clip and condition (median 10). \emph{RAVDESS} \cite{livingstone2018ravdess}
+has 1,440 speech clips of 24 actors in eight emotions, with up to ten ratings per clip and condition; we drop the
+``none of these'' votes.
 
 \textbf{Models.} We study Qwen2.5-Omni-7B (Qwen2.5-Omni) \cite{xu2025qwen25omni}, MiniCPM-o~4.5 \cite{minicpmo45card},
 MiniCPM-o~2.6 \cite{minicpmo26card,yao2024minicpmv} and Baichuan-Omni-1.5 \cite{li2025baichuanomni15}, each with its
-published input recipe (frame rate, interleaving of audio and video, chat template and system prompt).
+published input recipe (frame rate, interleaving of audio and video, chat template and system prompt). All four
+are general-purpose models of 7--8B parameters built on Qwen-family language models; none is tuned for emotion.
 
 \textbf{Inputs and read-out.} A voice-only clip is given as audio alone, a face-only clip as the silent video, and an
 \AV\ clip as the video with its sound; frames are sampled at 2 per second for Qwen2.5-Omni and 1 per second for the
@@ -142,7 +149,7 @@ will be released on acceptance.
 \section{Method}
 \label{sec:method}
 Our diagnostic framework has two parts: a score that compares a model with people in each condition, and a split of
-the audio-visual gap into a perception and a combination part. Neither depends on a particular model or dataset.
+the audio-visual gap into a single-cue and a combination part. Neither depends on a particular model or dataset.
 
 \subsection{Scoring against people}
 For a clip with human vote counts $c_k$ over emotions $k$ ($n=\sum_k c_k$) and a model distribution $p$, the score is
@@ -152,28 +159,31 @@ S(p) = \tfrac{1}{n}\textstyle\sum_k c_k \log_2 p_k ,
 \label{eq:score}
 \end{equation}
 with probabilities floored at $10^{-3}$; higher is better. Two references frame it: the base rates, which ignore the
-clip, and the \emph{human reference}, which predicts each rater from the other raters of the same clip. The human
-reference is a noisy estimate from four to nine votes, not an upper bound. Intervals are 95\% cluster bootstraps over
+clip, and the \emph{human reference}, which predicts each rater from the other raters of the same clip. Each other
+rater counts as one vote with add-0.5 smoothing; from 5--11 other votes on CREMA-D and 4--9 on RAVDESS, the human
+reference is a noisy estimate, not an upper bound. Intervals are 95\% cluster bootstraps over
 actors.
 
-\subsection{Perception gap and combination gap}
+\subsection{Single-cue gap and combination gap}
 We describe how an \AV\ judgement arises from the two single-cue judgements by a log-linear pool,
 \begin{equation}
 \log p_{\AV} = w_{\A} \log p_{\A} + w_{\V} \log p_{\V} + b + \text{const},
 \label{eq:pool}
 \end{equation}
-fitted to people's votes with five-fold cross-fitting over actors. As different raters voted in each condition, this
-\emph{human pooling rule} describes people at the population level, not a single observer. We score three predictors
+fitted to people's votes (add-0.5 smoothed, so no emotion has zero probability) with five-fold cross-fitting over
+actors. As different raters voted in each condition, this \emph{human pooling rule} describes the rater population, not
+a single observer; its weights measure how strongly the population's \AV\ votes follow each cue, not reliability
+weighting, since each cue's reliability is already in its distribution. We score three predictors
 of people's \AV\ votes with Eq.~(\ref{eq:score}) (Fig.~\ref{fig:method}): $H$ applies the rule to people's \A\ and \V\
 votes, $R$ applies it to the model's \A\ and \V\ answers, and $M$ is the model's own \AV\ answer. The total gap
 $H-M$ then splits into
 \begin{equation}
-\underbrace{H-M}_{\text{total gap}} = \underbrace{H-R}_{\text{perception gap}} + \underbrace{R-M}_{\text{combination gap}} .
+\underbrace{H-M}_{\text{total gap}} = \underbrace{H-R}_{\text{single-cue gap}} + \underbrace{R-M}_{\text{combination gap}} .
 \label{eq:split}
 \end{equation}
 This order replaces the cues first. The reverse order replaces the rule first, using $H'$, the model's own fitted rule
 applied to people's votes; we report the average of both orders (a Shapley split), which still sums to $H-M$. Models
-are over-confident, and pooling two over-confident answers compounds their errors, which would inflate the perception
+are over-confident, and pooling two over-confident answers compounds their errors, which would inflate the single-cue
 gap. We therefore calibrate all three conditions of each model (temperature and per-emotion bias
 \cite{zhao2021calibrate}, fitted on the other folds) before splitting.
 
@@ -181,20 +191,21 @@ gap. We therefore calibrate all three conditions of each model (temperature and 
 \section{Results}
 
 \subsection{Models diverge from people in every condition}
-Every model lies far below the human reference in every condition (Table~\ref{tab:fit}). Each model predicts people's
-votes worse than the base rates in at least one single-cue condition, and on RAVDESS in all of them. The errors are systematic: Baichuan-Omni-1.5 answers ``Neutral'' to nearly all CREMA-D voice-only clips, and MiniCPM-o~2.6
+Every model lies far below the human reference in every condition (Table~\ref{tab:fit}). Each model's raw answers predict
+people's votes worse than the base rates in at least one single-cue condition, and on RAVDESS in all of them. This is
+mostly over-confidence: after calibration every model reaches or beats the base rates in every condition. The errors are systematic: Baichuan-Omni-1.5 answers ``Neutral'' to nearly all CREMA-D voice-only clips, and MiniCPM-o~2.6
 does so in every CREMA-D condition. Accuracy tells the same story (Table~\ref{tab:fit}, bottom): the models agree
 with a random rater on 19--46\% of votes, against 56--79\% for the human reference, and on CREMA-D voice-only clips
 they do no better than always giving the most common answer.
 
-The models also differ from people in how certain they are. People become more certain when they see the face, and on
-more than a third of clips they are more certain with both cues than with the better one alone. On CREMA-D most
+The models also differ from people in how certain they are. People's votes agree more when raters see the face, and on
+more than a third of clips they agree more with both cues than with the better one alone. On CREMA-D most
 models are \emph{less} certain with both cues than with the voice alone, and they gain certainty from the second cue on
 only 2--22\% of clips.
 
 \begin{table}[t]
 \centering
-\caption{Fit to people in each condition. Top: log-likelihood of human votes (Eq.~\ref{eq:score}; bits per vote).
+\caption{Fit to people in each condition (raw answers). Top: log-likelihood of human votes (Eq.~\ref{eq:score}; bits per vote).
 Bottom: accuracy, as the share of raters who chose the model's top answer, averaged over clips; the human reference
 predicts each rater by the plurality of the others. Higher is better in both. Grey cells fall below the base rates;
 with a $10^{-2}$ probability floor, all grey single-cue log-likelihood cells stay grey.}
@@ -235,30 +246,31 @@ Baichuan-Omni-1.5 & \cellcolor{lowgrey}43 & 45 & 42 &  & 19 & 36 & 31 \\
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_gap.pdf}
 \caption{Where the gap to people comes from (calibrated answers, Shapley split of Eq.~\ref{eq:split}). (a)--(b)
-Perception gap (red) and combination gap (green) per model; the blue line marks the total gap $H-M$. (c) Share of the
-perception gap that comes from the face rather than the voice. Error bars: 95\% cluster bootstrap intervals.}
+Single-cue gap (red) and combination gap (green) per model; the blue line marks the total gap $H-M$. (c) Share of the
+single-cue gap that comes from the face rather than the voice. Error bars: 95\% cluster bootstrap intervals.}
 \label{fig:gap}
 \end{figure*}
 
-\subsection{The gap is mainly a perception gap}
-Fig.~\ref{fig:gap}(a)--(b) shows the split. For every model, the perception gap accounts for
+\subsection{The gap is mainly a single-cue gap}
+Fig.~\ref{fig:gap}(a)--(b) shows the split. For every model, the single-cue gap accounts for
 83--100\% of the total gap (88--100\% for the two models that do not collapse to ``Neutral''); the combination gap is at most 0.22 bits per vote and is largest for Baichuan-Omni-1.5.
-The result does not depend on the order of the split (cue-first order: 85--105\%), and giving the human pooling rule
-vote-like inputs (the model's answers sampled to each clip's number of votes) only raises the perception share.
+Table~\ref{tab:flex} shows that the single-cue gap stays the larger part under either order of the split, with
+vote-like inputs to the rule (the model's answers sampled to each clip's number of votes), with temperature-only
+calibration, and when $R$ is recalibrated after pooling so that it receives the same correction as $M$.
 
-\textbf{Beyond one pooling rule.} The split could favour perception if the log-linear rule describes people poorly.
+\textbf{Beyond one pooling rule.} The split could favour single cues if the log-linear rule describes people poorly.
 We therefore repeat it with two more flexible combiners fitted to people in the same way (Table~\ref{tab:flex}):
 emotion-specific weights, and a small neural network (16 hidden units) on both single-cue distributions. Both describe
-people's \AV\ votes better than the log-linear rule. On CREMA-D the perception gap barely moves; on RAVDESS it shrinks by about 0.3 bits and the
+people's \AV\ votes better than the log-linear rule. On CREMA-D the single-cue gap barely moves; on RAVDESS it shrinks by about 0.3 bits and the
 combination gap grows (up to 0.55 bits): part of how people combine the cues is not log-linear, and the models do not
 reproduce it. Even with
-the most flexible combiner, the perception gap remains the larger part for every model and dataset (69--100\%).
+the most flexible combiner, the single-cue gap remains the larger part for every model and dataset (69--100\%).
 
-\textbf{Mostly the face.} Replacing people's judgement of one cue at a time with the model's splits the perception gap
+\textbf{Mostly the face.} Replacing people's judgement of one cue at a time with the model's splits the single-cue gap
 between the cues (Fig.~\ref{fig:gap}c). About two thirds come from the face (61--69\%), for every model and dataset. The human rule weighs the face more
 than the voice; with one shared weight for both cues the face share falls to 54--63\%, still the larger part.
 
-\textbf{Strong emotions, all speakers.} The perception gap is smallest for neutral expressions (happy ones on RAVDESS)
+\textbf{Strong emotions, all speakers.} The single-cue gap is smallest for neutral expressions (happy ones on RAVDESS)
 and largest for anger on CREMA-D, disgust and surprise on RAVDESS
 (Fig.~\ref{fig:emotion}). It is not confined to ambiguous clips: on
 CREMA-D clips where half of the raters nearly agree, the raw answers of Qwen2.5-Omni and MiniCPM-o~4.5 stay 1.3--2.1
@@ -268,16 +280,16 @@ survives Holm correction).
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig4_emotion.pdf}
-\caption{Perception gap by emotion (calibrated answers): mean over the four models (dot) and range (bar), by the
+\caption{Single-cue gap by emotion (calibrated answers): mean over the four models (dot) and range (bar), by the
 emotion the actor portrayed.}
 \label{fig:emotion}
 \end{figure}
 
 \begin{table}[t]
 \centering
-\caption{The split under three combiners fitted to people (calibrated answers, Shapley split). $H$: how well the
-combiner predicts people's \AV\ votes from their \A\ and \V\ votes (bits per vote, higher is better). Share: range
-of the perception share over the four models.}
+\caption{Single-cue share of the gap under alternative analyses: range over the four models (calibrated answers;
+Shapley split unless stated). $H$: how well each combiner fitted to people predicts their \AV\ votes from their \A\
+and \V\ votes (bits per vote, higher is better).}
 \label{tab:flex}
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
@@ -285,24 +297,30 @@ of the perception share over the four models.}
 \toprule
  & \multicolumn{2}{c}{CREMA-D} && \multicolumn{2}{c}{RAVDESS} \\
 \cmidrule{2-3}\cmidrule{5-6}
-Combiner & $H$ & share && $H$ & share \\
+ & $H$ & share && $H$ & share \\
 \midrule
-log-linear & $-1.42$ & 83--96\% && $-1.05$ & 87--100\% \\
-per-emotion & $-1.39$ & 80--88\% && $-1.04$ & 86--99\% \\
-network & $-1.35$ & 74--84\% && $-1.00$ & 69--77\% \\
+log-linear rule (main) & $-1.42$ & 83--96\% && $-1.05$ & 87--100\% \\
+per-emotion weights & $-1.39$ & 80--88\% && $-1.04$ & 86--99\% \\
+network, 16 units & $-1.35$ & 74--84\% && $-1.00$ & 69--77\% \\
+\midrule
+cue-first order only & & 85--98\% && & 94--105\% \\
+rule-first order only & & 68--94\% && & 77--95\% \\
+vote-like inputs to the rule & & 103--118\% && & 98--112\% \\
+temperature-only calibration & & 87--102\% && & 87--101\% \\
+$R$ recalibrated after pooling & & 83--95\% && & 86--99\% \\
 \bottomrule
 \end{tabular}
-% source: pilots/d2-crema-d/results/analysis_decomposition_flex.md
+% sources: analysis_decomposition_flex.md, analysis_decomposition_robust.csv, analysis_review3.md (D2), analysis_review4.md (C)
 \end{table}
 
 \textbf{Robustness.} With sampled one-word answers instead of letter probabilities (Qwen2.5-Omni, 600 CREMA-D clips),
-the perception share is 86\%, against 84\% with letters on the same clips, although the combination gap grows to 0.12
-bits. Calibrating every condition by temperature alone, without per-emotion biases, gives perception shares of
-87--102\%. Keeping only the half of clips with the highest letter mass leaves the perception share at or above 89\%
+the single-cue share is 86\%, against 84\% with letters on the same clips, although the combination gap grows to 0.12
+bits. Keeping only the half of clips with the highest letter mass leaves the single-cue share at or above 89\%
 (cue-first order), and a $10^{-2}$ probability floor changes none of the comparisons with the base rates
 in Table~\ref{tab:fit}.
 
 \subsection{Combination: conflicts follow the models' own cues}
+\label{sec:comb}
 We examine combination on unaltered, conflicting and degraded clips. Fig.~\ref{fig:tests} uses the models' raw answers
 on CREMA-D.
 
@@ -312,7 +330,8 @@ on CREMA-D.
 \caption{Three tests of combination on CREMA-D. (a) Share of clips on which the \AV\ answer is more certain than the
 better single cue: the human pooling rule applied to the models' own single-cue answers (green) reproduces their low
 gain, far below people's. (b) Dubbed clips with conflicting voice and face (1,020 pairs; RAVDESS results in the text): the
-models follow the rule applied to their own cues, not to people's votes. (c) A blurred face is increasingly judged ``Neutral'' from the face
+rule applied to the models' own cues reproduces their low face-win rate; applied to people's votes it predicts a high
+one (a prediction: no people rated these clips). (c) A blurred face is increasingly judged ``Neutral'' from the face
 alone. Error bars in (c): 95\% intervals.}
 \label{fig:tests}
 \end{figure*}
@@ -326,23 +345,26 @@ the combination. Baichuan-Omni-1.5 and MiniCPM-o~2.6 answer ``Neutral'' to too m
 be informative, and on RAVDESS all models depart further from people.
 
 \textbf{Conflicting cues.} We dubbed the voice of one emotion onto the face of another, keeping actor and
-sentence (1,020 pairs on CREMA-D, 1,008 on RAVDESS). Applied to each model's own single-cue answers, the human pooling
+sentence (1,020 pairs on CREMA-D, 1,008 on RAVDESS); the voice starts with the video and is cut or padded to its
+length, without re-synchronising the lips. Applied to each model's own single-cue answers, the human pooling
 rule predicts how often the face wins in the model's \AV\ answer to within 0.06 for all four models on RAVDESS and for
 three of four on CREMA-D (Fig.~\ref{fig:tests}b); the exception, MiniCPM-o~4.5 on CREMA-D, lets the face win more
 often than its own cues predict (0.31 vs.\ 0.19). Applied to people's votes, the rule predicts the face to win in
 61--69\% of pairs, against 18--38\% for the models. No people rated the dubbed clips, so the 61--69\% is the rule's prediction, not a measurement. The low face-win
-rate does not depend on the rule: applied to the models' own cues, the human rule, a rule with one shared weight, an
-unweighted product and each model's own rule all predict face wins in only 17--38\% of pairs. The models thus favour
-the face less mainly because they read it worse. Pair by pair, the human rule on a model's own cues names the model's
-top emotion in 75--86\% of pairs (38--69\% after shuffling pairs within actors), and the model's own rule in 83--97\%;
-the human rule on people's votes does so in only 22--51\%. The two MiniCPM models on CREMA-D give nearly every pair the same answer, so this
-check cannot separate the rules there. What is specific to fusion is therefore small.
+rate does not depend on the rule: even always following its own face-only answer would let the face win in only
+18--42\% of pairs, because the models' face-only answers so rarely name the dubbed face's emotion. The models thus
+favour the face less mainly because they read it worse. The test cannot single out a combination rule: the human rule,
+one shared weight, an unweighted product, following the face or the more confident cue, and each model's own rule all
+name the model's top emotion in 64--97\% of pairs (38--69\% after shuffling pairs within actors), against 22--51\% for
+the human rule on people's votes. The two MiniCPM models on CREMA-D give nearly every pair the same answer and are
+uninformative here. The models' \AV\ answers thus follow largely from their single-cue answers; what is specific to
+fusion is small.
 
-\textbf{Degraded cues.} Noise in the voice makes the models rely more on the face, as a reliability-weighting observer
-would. A blurred face is different: both models increasingly judge it ``Neutral'' (Fig.~\ref{fig:tests}c), reading it
-as a calm face rather than as weak evidence. On these 600 clips Qwen2.5-Omni partly down-weights the blurred face (face-to-voice
+\textbf{Degraded cues.} Noise in the voice makes the models rely more on the face. A blurred face is different: both
+models increasingly judge it ``Neutral'' (Fig.~\ref{fig:tests}c). On these 600 clips Qwen2.5-Omni partly down-weights the blurred face (face-to-voice
 weight ratio 1.03 to 0.65), Baichuan-Omni-1.5 does not (2.64 to 2.53). MiniCPM-o~4.5 already calls 79\% of sharp faces ``Neutral'', so blur cannot raise this further; instead its face answers become more certain, and its \AV\ answer does not shift towards the voice. We
-have no human ratings of blurred faces; the drift is a change in single-cue judgement, which reweighting can only partly offset.
+have no human ratings of blurred faces, so we cannot tell whether people would drift to ``Neutral'' too; either way the
+drift is a change in single-cue judgement, which reweighting can only partly offset.
 
 \subsection{Fine-tuning repairs single-cue judgement}
 \label{sec:fix}
@@ -352,25 +374,26 @@ held-out actors' \AV\ votes far better than the model's own calibrated answer, f
 human reference $-1.47$). Probes trained on shuffled targets stay within 0.02 bits of the base
 rates, so probe capacity does not explain the gain. Voice-only votes are as decodable from the audio encoder as from
 the final layer; face-only votes are not decodable beyond the calibrated answer from mean-pooled vision-encoder
-features, but are from the final layer (all six model--dataset pairs with encoder features). The failure thus lies at
+features (a simple probe), but are from the final layer (all six model--dataset pairs with encoder features). The failure thus lies at
 least partly after encoding, in how the language model reads out what it represents.
 
-\textbf{Single-cue training.} If perception is the main bottleneck, training on single-cue clips alone should improve
+\textbf{Single-cue training.} If single-cue judgement is the main bottleneck, training on single-cue clips alone should improve
 the \AV\ judgement. We train LoRA adapters \cite{hu2022lora} on the language-model layers of Qwen2.5-Omni (encoders
 frozen) on CREMA-D \A\ and \V\ clips, with people's vote proportions as soft targets and 62/10/19 actors for
 training, validation and test. In all three seeds the \AV\ judgement improves over both zero-shot and calibrated
 zero-shot answers (Table~\ref{tab:ft}), by 0.40--0.42 bits per vote over calibration, with intervals excluding zero. Fine-tuned and zero-shot answers are calibrated alike. A shuffled-target control learns only the label frequencies, and majority labels help less than vote
 distributions.
 
-Splitting the gap again shows what changed: single-cue training cuts the perception gap on the test actors from 0.48
-to 0.10 bits, while the combination gap falls from 0.06 to 0.03 bits.
+Splitting the gap again (Shapley split) shows what changed: single-cue training cuts the single-cue gap on the test
+actors from 0.48 to 0.10 bits, and the combination gap from 0.06 to 0.03 bits.
 
 \textbf{Any condition repairs the same judgement.} An adapter trained on \AV\ clips alone (one seed) never sees a
 single-cue clip, yet its calibrated voice-only and face-only answers gain 0.32 and 0.14 bits over calibrated
-zero-shot answers, 84\% and 70\% of the gains from training on those clips directly (Table~\ref{tab:ft}). Its
-perception gap (cue-first split) falls to 0.11 bits, against 0.09 for the single-cue adapter. Fine-tuning on human votes thus mainly repairs
-the single-cue judgement that all three conditions share, rather than fusion; training on all three conditions also
-removes the small combination remainder (gap $-0.03$ bits).
+zero-shot answers, 84\% and 70\% of the gains from training on those clips directly (Table~\ref{tab:ft}), and its
+single-cue gap falls to 0.01 bits (0.01 also when trained on all three conditions). Fine-tuning on human votes thus
+mainly repairs the single-cue judgement that all three conditions share. Training on \AV\ clips adds an \AV-specific
+gain on top: those adapters' \AV\ answers beat both the human rule applied to their own cues (cue-first combination
+gap $-0.11$ to $-0.13$ bits) and the human reference ($-1.44$ vs.\ $-1.47$).
 
 \begin{table}[t]
 \centering
@@ -403,9 +426,9 @@ Human reference & -- & -- & \textcolor{peopleblue}{$\mathbf{-1.47}$} \\
 
 % ------------------------------------------------------------------ 6 discussion
 \section{Discussion and Limitations}
-Our results locate the main obstacle to human-like audio-visual emotion judgement in single-cue perception, above
-all of the face, with a smaller second one in fusion: even under conflict, the models' answers follow from what they
-perceive in each cue. They also suggest a route to improvement. Supervision with human vote distributions repairs
+Our results locate the main obstacle to human-like audio-visual emotion judgement in single-cue judgement, above
+all of the face, and mainly in how the language model reads out what it represents, with a smaller second one in fusion: even under conflict, the models' answers follow largely from what they
+make of each cue. They also suggest a route to improvement. Supervision with human vote distributions repairs
 the shared single-cue judgement whether it comes from voice-only, face-only or audio-visual clips, and combining the
 conditions also removes the small fusion remainder (Table~\ref{tab:ft}). The natural next step is to test this at
 scale and on other architectures.
@@ -414,10 +437,13 @@ None of this analysis would be possible with one label per clip. We therefore en
 recognition benchmarks to collect several ratings per clip and to release the full vote distributions, ideally for each
 modality separately, as CREMA-D and RAVDESS do. Such data reveal how much people agree and how they
 combine cues, and they turn evaluation from counting errors into locating them. Vote distributions describe
-perceived, not felt, emotion, and they carry the biases of their raters; models fitted to them inherit both.
+perceived, not felt, emotion, and they carry the biases of their raters; models fitted to them inherit both, and
+automatic emotion recognition is restricted in workplaces and schools under the EU AI Act.
 
-Our conclusions are limited in three ways. All four models are open models built on Qwen-family language models, and fine-tuning was
-tested on one of them. The human pooling rule describes people at the population level, and in RAVDESS a
+Our conclusions are limited in four ways. All four models are general-purpose open models built on Qwen-family
+language models, and fine-tuning was tested on one of them and one dataset. Both datasets show actors portraying
+emotions in a few fixed English sentences, and the models see silent faces at 1--2 frames per second; the face's share
+of the gap may depend on both. The human pooling rule describes people at the population level, and in RAVDESS a
 rater could see the same recording in more than one condition. Finally, we have no human ratings of dubbed or degraded clips.
 
 % ------------------------------------------------------------------ 7 conclusion
@@ -426,7 +452,7 @@ Measured against people who judged the same clips by ear, by eye and by both, th
 tested misread the individual cues, above all the face. Their answers to conflicting cues follow from those
 readings, and fusion explains a much smaller part of the gap. Fine-tuning on human votes, from single-cue or
 audio-visual clips alike, repairs mainly this single-cue judgement. For such models, progress towards human-like audio-visual emotion judgement
-should target perception first and fusion second.
+should target how each cue is judged first and fusion second.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
