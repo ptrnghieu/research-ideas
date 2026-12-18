@@ -108,6 +108,11 @@ Y.~Sun, Y.~Zhang, H.~Gu \emph{et~al.}, ``{EmoMM}: Benchmarking and steering
   {MLLM} for multimodal emotion recognition under conflict and missingness,''
   \emph{arXiv preprint arXiv:2605.01024}, 2026.
 
+\bibitem{peng2022balanced}
+X.~Peng, Y.~Wei, A.~Deng, D.~Wang, and D.~Hu, ``Balanced multimodal learning
+  via on-the-fly gradient modulation,'' in \emph{Proc. IEEE/CVF Conference on
+  Computer Vision and Pattern Recognition (CVPR)}, 2022.
+
 \bibitem{peng2026represented}
 L.~Peng and B.~Nuchged, ``Represented but ignored: A causal account of prosodic
   underuse in audio-language models,'' \emph{arXiv preprint arXiv:2608.19211},
