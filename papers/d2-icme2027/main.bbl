@@ -51,6 +51,11 @@ B.~Plank, ``The ``problem'' of human label variation: On ground truth in data,
   Empirical Methods in Natural Language Processing}, 2022, pp.
   10\,671--10\,682.
 
+\bibitem{massaro1996perceiving}
+D.~W. Massaro and P.~B. Egan, ``Perceiving affect from the voice and the
+  face,'' \emph{Psychonomic Bulletin \& Review}, vol.~3, no.~2, pp. 215--221,
+  1996.
+
 \bibitem{li2025baichuanomni15}
 Y.~Li, J.~Liu, T.~Zhang \emph{et~al.}, ``{Baichuan-Omni-1.5} technical
   report,'' \emph{arXiv preprint arXiv:2501.15368}, 2025.
@@ -78,6 +83,11 @@ Z.~Lian, H.~Chen, L.~Chen, H.~Sun, L.~Sun, Y.~Ren, Z.~Cheng, B.~Liu, R.~Liu,
   benchmark for emotion understanding with multimodal large language models,''
   \emph{arXiv preprint arXiv:2501.16566}, 2025.
 
+\bibitem{han2025camer}
+Z.~Han, B.~Zhu, Y.~Xu, P.~Song, and X.~Yang, ``Benchmarking and bridging
+  emotion conflicts for multimodal emotion reasoning,'' in \emph{Proceedings of
+  the 33rd ACM International Conference on Multimedia}, 2025.
+
 \bibitem{peng2026represented}
 L.~Peng and B.~Nuchged, ``Represented but ignored: A causal account of prosodic
   underuse in audio-language models,'' \emph{arXiv preprint arXiv:2608.19211},
@@ -97,6 +107,12 @@ H.~Zhang, H.-C. Chou, S.~Narayanan, and T.~Hain, ``{VoxEmo}: Benchmarking
 J.~Wu, A.~Wang, K.~Ong, P.~P. Liang, and R.~Picard, ``{SHALA-LLM}: Smartly
   handling ambiguous labels in aligning {LLMs},'' \emph{arXiv preprint
   arXiv:2606.05376}, 2026.
+
+\bibitem{chou2025stimulus}
+H.-C. Chou, H.~Wu, and C.-C. Lee, ``Stimulus modality matters: Impact of
+  perceptual evaluations from different modalities on speech emotion
+  recognition system performance,'' in \emph{Proc. IEEE International
+  Conference on Acoustics, Speech and Signal Processing (ICASSP)}, 2025.
 
 \bibitem{ernst2002humans}
 M.~O. Ernst and M.~S. Banks, ``Humans integrate visual and haptic information
