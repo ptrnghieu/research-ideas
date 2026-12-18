@@ -58,3 +58,66 @@
   calibrated answer (K parameters), not against a full linear re-mapping.
 - AV: the final-layer probe beats the matrix-scaled AV answer on CREMA-D (0.20-0.44); on RAVDESS (6 test actors)
   0.07-0.25 with intervals including 0.
+
+## Part 3. Face-only votes at every layer (analyze_readout_layers.py): probe − matrix-scaled answer
+
+| Model | Dataset | layer | probe − matrix-scaled answer (V) |
+|---|---|---|---|
+| Qwen2.5-Omni | CREMA-D | vision encoder | -0.23 [-0.30, -0.16] |
+| Qwen2.5-Omni | CREMA-D | LM layer 7 | -0.15 [-0.21, -0.10] |
+| Qwen2.5-Omni | CREMA-D | LM layer 14 | -0.04 [-0.08, 0.00] |
+| Qwen2.5-Omni | CREMA-D | LM layer 21 | 0.03 [-0.00, 0.05] |
+| Qwen2.5-Omni | CREMA-D | LM layer 28 | 0.01 [-0.02, 0.03] |
+| MiniCPM-o 4.5 | CREMA-D | vision encoder | -0.13 [-0.19, -0.06] |
+| MiniCPM-o 4.5 | CREMA-D | LM layer 9 | 0.02 [-0.05, 0.08] |
+| MiniCPM-o 4.5 | CREMA-D | LM layer 18 | 0.07 [0.01, 0.13] |
+| MiniCPM-o 4.5 | CREMA-D | LM layer 27 | 0.10 [0.05, 0.15] |
+| MiniCPM-o 4.5 | CREMA-D | LM layer 36 | 0.10 [0.05, 0.16] |
+| MiniCPM-o 2.6 | CREMA-D | vision encoder | 0.00 [-0.07, 0.07] |
+| MiniCPM-o 2.6 | CREMA-D | LM layer 7 | 0.04 [-0.08, 0.15] |
+| MiniCPM-o 2.6 | CREMA-D | LM layer 14 | 0.15 [0.08, 0.22] |
+| MiniCPM-o 2.6 | CREMA-D | LM layer 21 | 0.24 [0.18, 0.30] |
+| MiniCPM-o 2.6 | CREMA-D | LM layer 28 | 0.23 [0.19, 0.29] |
+| Baichuan-Omni-1.5 | CREMA-D | LM layer 7 | 0.01 [-0.03, 0.05] |
+| Baichuan-Omni-1.5 | CREMA-D | LM layer 14 | 0.03 [-0.01, 0.07] |
+| Baichuan-Omni-1.5 | CREMA-D | LM layer 21 | 0.07 [0.03, 0.10] |
+| Baichuan-Omni-1.5 | CREMA-D | LM layer 28 | 0.09 [0.05, 0.12] |
+| Qwen2.5-Omni | RAVDESS | vision encoder | -0.71 [-0.97, -0.46] |
+| Qwen2.5-Omni | RAVDESS | LM layer 7 | -0.90 [-1.47, -0.34] |
+| Qwen2.5-Omni | RAVDESS | LM layer 14 | -0.36 [-0.60, -0.14] |
+| Qwen2.5-Omni | RAVDESS | LM layer 21 | -0.16 [-0.30, 0.01] |
+| Qwen2.5-Omni | RAVDESS | LM layer 28 | -0.13 [-0.29, 0.03] |
+| MiniCPM-o 4.5 | RAVDESS | vision encoder | -0.80 [-0.92, -0.69] |
+| MiniCPM-o 4.5 | RAVDESS | LM layer 9 | -0.55 [-0.80, -0.34] |
+| MiniCPM-o 4.5 | RAVDESS | LM layer 18 | -0.61 [-1.25, -0.14] |
+| MiniCPM-o 4.5 | RAVDESS | LM layer 27 | -0.14 [-0.32, 0.01] |
+| MiniCPM-o 4.5 | RAVDESS | LM layer 36 | -0.10 [-0.16, -0.05] |
+| MiniCPM-o 2.6 | RAVDESS | vision encoder | -0.73 [-1.24, -0.34] |
+| MiniCPM-o 2.6 | RAVDESS | LM layer 7 | -0.32 [-0.42, -0.23] |
+| MiniCPM-o 2.6 | RAVDESS | LM layer 14 | -0.54 [-0.88, -0.25] |
+| MiniCPM-o 2.6 | RAVDESS | LM layer 21 | -0.32 [-0.56, -0.07] |
+| MiniCPM-o 2.6 | RAVDESS | LM layer 28 | -0.15 [-0.21, -0.08] |
+| Baichuan-Omni-1.5 | RAVDESS | LM layer 7 | -0.47 [-0.55, -0.41] |
+| Baichuan-Omni-1.5 | RAVDESS | LM layer 14 | -0.47 [-0.62, -0.36] |
+| Baichuan-Omni-1.5 | RAVDESS | LM layer 21 | -0.21 [-0.37, -0.05] |
+| Baichuan-Omni-1.5 | RAVDESS | LM layer 28 | -0.14 [-0.25, -0.00] |
+
+## Part 4. Share of people's information each cue's answer recovers (analyze_info_recovered.py)
+
+| Model | Dataset | people's information A / V (bits) | recovered A | recovered V |
+|---|---|---|---|---|
+| Qwen2.5-Omni | CREMA-D | 0.49 / 0.99 | 41% | 56% |
+| MiniCPM-o 4.5 | CREMA-D | 0.49 / 0.99 | 35% | 55% |
+| MiniCPM-o 2.6 | CREMA-D | 0.49 / 0.99 | 31% | 43% |
+| Baichuan-Omni-1.5 | CREMA-D | 0.49 / 0.99 | 0% | 56% |
+| Qwen2.5-Omni | RAVDESS | 1.22 / 1.54 | 40% | 34% |
+| MiniCPM-o 4.5 | RAVDESS | 1.22 / 1.54 | 19% | 31% |
+| MiniCPM-o 2.6 | RAVDESS | 1.22 / 1.54 | 18% | 32% |
+| Baichuan-Omni-1.5 | RAVDESS | 1.22 / 1.54 | 2% | 26% |
+
+Reading (parts 3-4): no layer of the frozen models holds linearly more face information than the re-mapped answer
+(at most +0.24 bits, MiniCPM-o 2.6 on CREMA-D; negative on RAVDESS), yet LoRA on the language-model layers with frozen
+encoders improves face-only answers by 0.21 bits: the face information is not available in the frozen model's states
+and returns only when the language layers are changed. The face dominates the single-cue gap because people draw most
+of their information from it (0.99 vs 0.49 bits over base rates on CREMA-D; 1.54 vs 1.22 on RAVDESS); relative to that,
+the models recover 26-56% of the face information and 0-41% of the voice information.
