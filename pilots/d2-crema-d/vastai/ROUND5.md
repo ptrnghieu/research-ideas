@@ -33,3 +33,13 @@ Bring back `/workspace/out/round5/${MODEL}_*.csv`. The model is then added to Ta
 `rav6_percep_s0.csv`, `ft_av_s1_crema_test.csv`, `ft_av_s2_crema_test.csv`, `ft_percep_s0_crema_test.csv`,
 `val_log_*.csv`, `config_*.json` (+ `${MODEL}_crema_std.csv`, `${MODEL}_ravdess.csv` from machine B).
 Copy them to `pilots/d2-crema-d/results/round5/` and run `python analyze_round5.py`.
+
+## Quick stage only (E3 + E4, ~2 h of GPU after ~40 min setup; no RAVDESS, no training)
+Machine: one GPU ≥ 40 GB (A100 40 GB / L40S / A6000), disk ≥ 100 GB, Ubuntu + CUDA 12. Optional: `bash speedtest.sh`.
+1. `git clone -b ideas https://github.com/ptrnghieu/research-ideas && cd research-ideas/pilots/d2-crema-d/vastai`
+2. Type your Kaggle credentials in the machine's terminal (never in chat), then `bash setup.sh`
+3. `bash setup_legacy.sh`
+4. `STAGE=quick nohup bash chain_round5.sh > /workspace/chain5.log 2>&1 &`   then `tail -f /workspace/chain5.log`
+5. After `== quick stage done`: `tar czf /workspace/round5_quick.tgz -C /workspace/out round5` (well under 10 MB),
+   bring it back, and destroy the machine. The full chain can later be started on the same machine without
+   `STAGE=quick`; finished parts are kept.

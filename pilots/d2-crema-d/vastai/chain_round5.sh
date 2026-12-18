@@ -12,6 +12,7 @@
 #       (reproduction check against the paper) and RAVDESS                                            (~7.5 h)
 # Total ~20-22 h. Re-running resumes; finished outputs are kept.
 # Usage:  nohup bash chain_round5.sh > /workspace/chain5.log 2>&1 &
+#         STAGE=quick nohup bash chain_round5.sh > /workspace/chain5.log 2>&1 &   (E3 + E4 only, ~2 h; no RAVDESS)
 # Bring back ONLY: $W/out/round5/ (a few MB; see the list printed at the end).
 set -uo pipefail
 source /venv/main/bin/activate 2>/dev/null || true
@@ -24,8 +25,11 @@ O=$W/out/round5; mkdir -p $O $W/ft /tmp/smoke
 fail () { echo "PRE-CHECK FAILED: $*"; exit 1; }
 CR=$W/data/crema; RV=$W/data/ravdess_media
 SUB=../data/subset600.csv; TEST=../data/crema_test_clips.csv
+STAGE=${STAGE:-all}   # quick = pre-checks, E3 and E4 only
 
-if [ -n "${RAV_FROM:-}" ] && [ ! -f $RV/.done ]; then  # RAVDESS mp4s already on disk (e.g. a Kaggle mirror, Actor_XX/*.mp4)
+if [ $STAGE = quick ]; then
+  echo "== STAGE=quick: E3 and E4 only (no RAVDESS, no fine-tuning)"
+elif [ -n "${RAV_FROM:-}" ] && [ ! -f $RV/.done ]; then  # RAVDESS mp4s already on disk (e.g. a Kaggle mirror, Actor_XX/*.mp4)
   mkdir -p $RV; (python3 ravdess_prep.py --out $RV --from-folder "$RAV_FROM" > $W/ravdess_prep.log 2>&1 \
      && touch $RV/.done || touch $RV/.failed) &
 else
@@ -45,7 +49,7 @@ for M in minicpm26 baichuan; do
   $(PY $M) run_legacy.py --model $M --dataset crema --clips $SUB --conditions standard --orders 1 2 \
       --media $CR --out /tmp/smoke/${M}_orders.csv --smoke 2 || fail "$M option-order smoke"
 done
-python finetune.py --media $CR --out /tmp/smoke/ft --versions AV --seed 1 --max-train 8 --val-clips 4 --eval-every 1 \
+[ $STAGE = quick ] || python finetune.py --media $CR --out /tmp/smoke/ft --versions AV --seed 1 --max-train 8 --val-clips 4 --eval-every 1 \
     > /tmp/smoke/ft.log 2>&1 || { tail -20 /tmp/smoke/ft.log; fail "fine-tuning smoke"; }
 echo "== P1 passed $(date)"
 
@@ -58,6 +62,11 @@ for M in minicpm26 baichuan; do
   $(PY $M) run_legacy.py --model $M --dataset crema --clips $SUB --conditions standard --orders 1 2 \
       --media $CR --out $O/${M}_orders.csv
 done
+
+if [ $STAGE = quick ]; then
+  echo "== quick stage done $(date)"; ls -la $O
+  echo "Bring back: tar czf /workspace/round5_quick.tgz -C $W/out round5   then DESTROY the machine"; exit 0
+fi
 
 echo "== E2a: zero-shot on RAVDESS with CREMA-D labels"
 wait_media $RV || fail "RAVDESS media preparation failed (see $W/ravdess_prep.log)"
