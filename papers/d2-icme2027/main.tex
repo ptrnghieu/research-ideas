@@ -194,7 +194,7 @@ gap. We therefore calibrate all three conditions of each model (temperature and 
 Every model lies far below the human reference in every condition (Table~\ref{tab:fit}). Each model's raw answers predict
 people's votes worse than the base rates in at least one single-cue condition, and on RAVDESS in all of them. This is
 mostly over-confidence: after calibration every model reaches or beats the base rates in every condition. The errors are systematic: Baichuan-Omni-1.5 answers ``Neutral'' to nearly all CREMA-D voice-only clips, and MiniCPM-o~2.6
-does so in every CREMA-D condition. Accuracy tells the same story (Table~\ref{tab:fit}, bottom): the models agree
+does so in every CREMA-D condition, whatever the order of the options. Accuracy tells the same story (Table~\ref{tab:fit}, bottom): the models agree
 with a random rater on 19--46\% of votes, against 56--79\% for the human reference, and on CREMA-D voice-only clips
 they do no better than always giving the most common answer.
 
@@ -268,14 +268,15 @@ the most flexible combiner, the single-cue gap remains the larger part for every
 
 \textbf{Mostly the face.} Replacing people's judgement of one cue at a time with the model's splits the single-cue gap
 between the cues (Fig.~\ref{fig:gap}c). About two thirds come from the face (61--69\%), for every model and dataset. The human rule weighs the face more
-than the voice; with one shared weight for both cues the face share falls to 54--63\%, still the larger part.
+than the voice; with one shared weight for both cues the face share falls to 54--63\%, still the larger part. It is not an
+artefact of the sparse video input: shown six frames per second instead of two, Qwen2.5-Omni's face share on 600 clips
+is 66\% (67\% at two).
 
-\textbf{Strong emotions, all speakers.} The single-cue gap is smallest for neutral expressions (happy ones on RAVDESS)
+\textbf{Strong emotions, clear clips.} The single-cue gap is smallest for neutral expressions (happy ones on RAVDESS)
 and largest for anger on CREMA-D, disgust and surprise on RAVDESS
 (Fig.~\ref{fig:emotion}). It is not confined to ambiguous clips: on
 CREMA-D clips where half of the raters nearly agree, the raw answers of Qwen2.5-Omni and MiniCPM-o~4.5 stay 1.3--2.1
-bits per vote below the other half. It also does not differ reliably with the actor's sex, age group or race (none of 20 comparisons
-survives Holm correction).
+bits per vote below the other half.
 
 \begin{figure}[t]
 \centering
@@ -317,7 +318,8 @@ $R$ recalibrated after pooling & & 83--95\% && & 86--99\% \\
 the single-cue share is 86\%, against 84\% with letters on the same clips, although the combination gap grows to 0.12
 bits. Keeping only the half of clips with the highest letter mass leaves the single-cue share at or above 89\%
 (cue-first order), and a $10^{-2}$ probability floor changes none of the comparisons with the base rates
-in Table~\ref{tab:fit}.
+in Table~\ref{tab:fit}. Asking with two other option orders (600 clips) changes raw scores but hardly calibrated
+ones; the single-cue share stays at 93--99\% for MiniCPM-o~2.6 but ranges over 60--85\% for Baichuan-Omni-1.5.
 
 \subsection{Combination: conflicts follow the models' own cues}
 \label{sec:comb}
@@ -361,8 +363,7 @@ uninformative here. The models' \AV\ answers thus follow largely from their sing
 fusion is small.
 
 \textbf{Degraded cues.} Noise in the voice makes the models rely more on the face. A blurred face is different: both
-models increasingly judge it ``Neutral'' (Fig.~\ref{fig:tests}c). On these 600 clips Qwen2.5-Omni partly down-weights the blurred face (face-to-voice
-weight ratio 1.03 to 0.65), Baichuan-Omni-1.5 does not (2.64 to 2.53). MiniCPM-o~4.5 already calls 79\% of sharp faces ``Neutral'', so blur cannot raise this further; instead its face answers become more certain, and its \AV\ answer does not shift towards the voice. We
+models increasingly judge it ``Neutral'' (Fig.~\ref{fig:tests}c). MiniCPM-o~4.5 already calls 79\% of sharp faces ``Neutral'', so blur cannot raise this further; instead its face answers become more certain, and its \AV\ answer does not shift towards the voice. We
 have no human ratings of blurred faces, so we cannot tell whether people would drift to ``Neutral'' too; either way the
 drift is a change in single-cue judgement, which reweighting can only partly offset.
 
@@ -442,8 +443,7 @@ automatic emotion recognition is restricted in workplaces and schools under the 
 
 Our conclusions are limited in four ways. All four models are general-purpose open models built on Qwen-family
 language models, and fine-tuning was tested on one of them and one dataset. Both datasets show actors portraying
-emotions in a few fixed English sentences, and the models see silent faces at 1--2 frames per second; the face's share
-of the gap may depend on both. The human pooling rule describes people at the population level, and in RAVDESS a
+emotions in a few fixed English sentences, and the face's share of the gap may depend on this. The human pooling rule describes people at the population level, and in RAVDESS a
 rater could see the same recording in more than one condition. Finally, we have no human ratings of dubbed or degraded clips.
 
 % ------------------------------------------------------------------ 7 conclusion
